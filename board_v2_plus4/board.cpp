@@ -312,7 +312,13 @@ namespace board {
 		spi_set_baudrate_prescaler(SPI1,SPI_CR1_BR_FPCLK_DIV_4);
 	}
 	void lcd_spi_read() {
+#ifdef DISPLAY_RGB666
+		// 18 bit panels: reads are only used for screenshots. DIV_16 is the
+		// verified setting; DIV_8 was not retested after the single-read fix
+		spi_set_baudrate_prescaler(SPI1, SPI_CR1_BR_FPCLK_DIV_16);
+#else
 		spi_set_baudrate_prescaler(SPI1, SPI_CR1_BR_FPCLK_DIV_8);
+#endif
 	}
 	void lcd_spi_slow() {
 		spi_set_baudrate_prescaler(SPI1, SPI_CR1_BR_FPCLK_DIV_16);

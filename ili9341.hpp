@@ -84,3 +84,6 @@ void ili9341_drawstring(const char *str, int len, int x, int y);
 void ili9341_drawstring_size(const char *str, int x, int y, uint8_t size);
 void ili9341_drawfont(uint8_t ch, int x, int y);
 void ili9341_read_memory(int x, int y, int w, int h, uint16_t* out);
+void ili9341_read_begin(int x, int y, int w, int h);
+void ili9341_read_pixels(uint16_t *out, int n);
+void ili9341_read_end(void);

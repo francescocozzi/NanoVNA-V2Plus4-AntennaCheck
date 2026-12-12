@@ -16,6 +16,7 @@ preset di banda, suggerimento allunga/accorcia.
 - [x] Schermata Antenna Check (SWR al target, dip, R+jX, banda 2:1, SWR ai bordi, grafico SWR)
 - [x] Suggerimento allunga/accorcia (percentuale indicativa: presume risonanza ~ 1/lunghezza)
 - [ ] Wizard di calibrazione guidato
+- [x] Screenshot USB sul pannello a 18 bit
 
 ## Compilazione
 Serve la toolchain **Arm GNU Toolchain 16.2.Rel1** (`arm-none-eabi`, con newlib).
@@ -40,6 +41,8 @@ Produce `binary.bin`.
        python3 bootload_firmware.py -s /dev/cu.usbmodemXXXX -f binary.bin
 
 Per verificare cosa sta girando: `python3 tools/nanovna_diag.py`.
+Per salvare lo schermo in PNG (serve solo pyserial):
+`python3 tools/nanovna_screenshot.py schermo.png`.
 
 **Non usare `gd32f303cc_with_bootloader_plus4.ld` con un programmatore ST-Link**:
 linka a 0x08000000 e sovrascriverebbe bootloader e livello di sistema.

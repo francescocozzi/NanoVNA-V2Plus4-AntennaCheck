@@ -911,10 +911,13 @@ static void cmdRegisterWrite(int address) {
 
 		// use uint16_t ili9341_spi_buffers for read buffer
 		static_assert(meta.width * 2 <= sizeof(ili9341_spi_buffers));
+		// one read for the whole screen, sent row by row (see ili9341.cpp)
+		ili9341_read_begin(0, 0, meta.width, meta.height);
 		for (int y=0; y < meta.height; y+=1){
-			ili9341_read_memory(0, y, meta.width, 1, ili9341_spi_buffers);
+			ili9341_read_pixels(ili9341_spi_buffers, meta.width);
 			serial.print((char*) ili9341_spi_buffers, meta.width * 2 * 1);
 		}
+		ili9341_read_end();
 
 		usbCaptureMode = false;
 		return;

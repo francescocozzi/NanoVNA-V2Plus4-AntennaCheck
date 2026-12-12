@@ -23,5 +23,8 @@ Dopo ogni build: SP = 0x2000BA10, magic 0xdeadbabf a offset 0x800, fine immagine
 - RAM: lasciare libera la cima sopra 0x2000BA10 (altrimenti il bootloader non avvia l'app).
 - Area salvataggi: da 0x08024800 (config 2 KB + 6 slot da 18 KB).
 - Display: pannello a 18 bit (3A=66) con la sequenza di init del 2025; conversione RGB565->RGB888 con replica dei bit.
+- Lettura del display (screenshot USB): 3 byte per pixel (R, G, B a 6 bit). Ogni avvio di una lettura (0x2E) e' fragile:
+  con una lettura per riga circa 1 riga su 5 tornava come la lettura precedente spostata di 4 pixel; riletture immediate,
+  NOP prima di CASET e finestre corte peggiorano. Si fa una sola lettura per tutto lo schermo, a PCLK/16, inviata riga per riga.
 - ATTENZIONE: gd32f303cc_with_bootloader_plus4.ld del repo linka a 0x08000000: NON usarlo.
 - Il linker script del repo con ST-Link sovrascriverebbe bootloader e livello di sistema.

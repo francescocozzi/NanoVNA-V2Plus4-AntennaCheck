@@ -390,37 +390,68 @@ void ili9341_bulk(int x, int y, int w, int h)
 	else ili9341_spi_buffer = ili9341_spi_bufferA;
 }
 
+// Reading display memory.
+// A read is started once (window, 0x2E, dummy byte) and the pixels are then
+// clocked out in as many pieces as the caller wants, with CS kept low.
+// On the Plus4 18 bit panel every start of a read is fragile: with one read
+// per row, about 1 row in 5 came back as the previous read shifted by 4
+// pixels, and immediate re-reads or a NOP before CASET made it worse. One
+// read for the whole screen avoids all of that.
 void
-ili9341_read_memory(int x, int y, int w, int h, uint16_t *out)
+ili9341_read_begin(int x, int y, int w, int h)
 {
 	uint32_t xx = __REV16(x | ((x + w - 1) << 16));
 	uint32_t yy = __REV16(y | ((y + h - 1) << 16));
 	ili9341_spi_wait_bulk();
 	send_command(ILI9341_COLUMN_ADDRESS_SET, 4, (uint8_t *)&xx);
 	send_command(ILI9341_PAGE_ADDRESS_SET, 4, (uint8_t*)&yy);
-
 	ili9341_spi_wait_bulk();
 	send_command(0x2E, 0, NULL);
-
-	int len = w * h;
-#ifndef DISPLAY_ST7796
 	// require 8bit dummy clock
 	ssp_sendrecvdata(0);
-	do {
-		// read data is always 24bit RGB888
+}
+
+// Reads n pixels as RGB565 (byte swapped, as the 16 bit panels return them).
+void
+ili9341_read_pixels(uint16_t *out, int n)
+{
+#if defined(DISPLAY_RGB666)
+	// 18 bit panels (3A=66): 3 bytes per pixel, R G B, 6 bits each, left aligned
+	uint8_t raw[3 * 32];
+	while (n > 0) {
+		int k = n > 32 ? 32 : n;
+		ili9341_spi_read(raw, k * 3);
+		for (int i = 0; i < k; i++)
+			*out++ = RGB565(raw[3*i], raw[3*i+1], raw[3*i+2]);
+		n -= k;
+	}
+#elif !defined(DISPLAY_ST7796)
+	// read data is always 24bit RGB888
+	while (n-- > 0) {
 		uint8_t r, g, b;
 		r = ssp_sendrecvdata(0);
 		g = ssp_sendrecvdata(0);
 		b = ssp_sendrecvdata(0);
 		*out++ = RGB565(r,g,b);
-	} while(--len);
+	}
 #else
-	// require 8bit dummy clock
-	ssp_sendrecvdata(0);
 	// read data is always 16bit RGB565
-	ili9341_spi_read((uint8_t *)out, len * 2);
+	ili9341_spi_read((uint8_t *)out, n * 2);
 #endif
+}
+
+void
+ili9341_read_end(void)
+{
 	CS_HIGH;
+}
+
+void
+ili9341_read_memory(int x, int y, int w, int h, uint16_t *out)
+{
+	ili9341_read_begin(x, y, w, h);
+	ili9341_read_pixels(out, w * h);
+	ili9341_read_end();
 }
 
 void
