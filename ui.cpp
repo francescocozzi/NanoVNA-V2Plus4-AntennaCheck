@@ -791,6 +791,52 @@ static UI_FUNCTION_CALLBACK(menu_marker_op_cb)
   //redraw_all();
 }
 
+// Ham band presets: band edges of the IARU Region 1 band plan, in Hz.
+typedef struct {
+  uint32_t start;
+  uint32_t stop;
+} ham_band_t;
+
+static const ham_band_t ham_bands[] = {
+  {   1810000,   2000000 }, // 160 m
+  {   3500000,   3800000 }, //  80 m
+  {   5351500,   5366500 }, //  60 m
+  {   7000000,   7200000 }, //  40 m
+  {  10100000,  10150000 }, //  30 m
+  {  14000000,  14350000 }, //  20 m
+  {  18068000,  18168000 }, //  17 m
+  {  21000000,  21450000 }, //  15 m
+  {  24890000,  24990000 }, //  12 m
+  {  28000000,  29700000 }, //  10 m
+  {  50000000,  54000000 }, //   6 m
+  { 144000000, 146000000 }, //   2 m
+  { 430000000, 440000000 }, //  70 cm
+};
+
+static UI_FUNCTION_ADV_CALLBACK(menu_band_acb)
+{
+  (void)item;
+  if (data >= sizeof(ham_bands)/sizeof(ham_bands[0]))
+    return;
+  const ham_band_t *band = &ham_bands[data];
+  if (b) {
+    if (get_sweep_frequency(ST_START) == band->start &&
+        get_sweep_frequency(ST_STOP) == band->stop)
+      b->icon = BUTTON_ICON_CHECK;
+    return;
+  }
+  // Moving up: set STOP first so START never ends up above STOP.
+  if (band->start > get_sweep_frequency(ST_STOP)) {
+    set_sweep_frequency(ST_STOP, band->stop);
+    set_sweep_frequency(ST_START, band->start);
+  } else {
+    set_sweep_frequency(ST_START, band->start);
+    set_sweep_frequency(ST_STOP, band->stop);
+  }
+  ui_mode_normal();
+  draw_cal_status();
+}
+
 #ifdef __USE_LC_MATCHING__
 static UI_FUNCTION_ADV_CALLBACK(menu_marker_lc_match_acb)
 {
@@ -1075,6 +1121,30 @@ static const menuitem_t menu_sweep_config[] = {
   { MT_NONE, 0, NULL, NULL } // sentinel
 };
 
+static const menuitem_t menu_bands2[] = {
+  { MT_ADV_CALLBACK,  6, "17 m",  (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK,  7, "15 m",  (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK,  8, "12 m",  (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK,  9, "10 m",  (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK, 10, "6 m",   (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK, 11, "2 m",   (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK, 12, "70 cm", (const void *)menu_band_acb },
+  { MT_CANCEL, 0, S_LARROW" BACK", NULL },
+  { MT_NONE, 0, NULL, NULL } // sentinel
+};
+
+static const menuitem_t menu_bands[] = {
+  { MT_ADV_CALLBACK, 0, "160 m", (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK, 1, "80 m",  (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK, 2, "60 m",  (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK, 3, "40 m",  (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK, 4, "30 m",  (const void *)menu_band_acb },
+  { MT_ADV_CALLBACK, 5, "20 m",  (const void *)menu_band_acb },
+  { MT_SUBMENU, 0, S_RARROW" MORE", (const void *)menu_bands2 },
+  { MT_CANCEL, 0, S_LARROW" BACK", NULL },
+  { MT_NONE, 0, NULL, NULL } // sentinel
+};
+
 const menuitem_t menu_stimulus[] = {
   { MT_CALLBACK, KM_START, "START", (const void *)menu_keyboard_cb },
   { MT_CALLBACK, KM_STOP, "STOP",   (const void *)menu_keyboard_cb },
@@ -1178,6 +1248,7 @@ const menuitem_t menu_top[] = {
   { MT_SUBMENU, 0, "DISPLAY", (const void *)menu_display },
   { MT_SUBMENU, 0, "MARKER", (const void *)menu_marker },
   { MT_SUBMENU, 0, "STIMULUS", (const void *)menu_stimulus },
+  { MT_SUBMENU, 0, "HAM BANDS", (const void *)menu_bands },
   { MT_SUBMENU, 0, "CALIBRATE", (const void *)menu_cal },
   { MT_SUBMENU, 0, "RECALL", (const void *)menu_recall },
   { MT_SUBMENU, 0, "CONFIG", (const void *)menu_config },

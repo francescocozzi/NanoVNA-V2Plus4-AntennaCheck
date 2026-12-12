@@ -12,7 +12,7 @@ preset di banda, suggerimento allunga/accorcia.
 ## Stato
 - [x] Base funzionante sul Plus4 con bootloader attuale (firmware ufficiale 20251215)
 - [x] Display a 18 bit dei pannelli recenti
-- [ ] Preset bande radioamatoriali
+- [x] Preset bande radioamatoriali (menu HAM BANDS, limiti IARU Regione 1)
 - [ ] Schermata Antenna Check (dip, R+jX, banda 2:1, SWR ai bordi)
 - [ ] Suggerimento allunga/accorcia
 - [ ] Wizard di calibrazione guidato
@@ -23,8 +23,8 @@ Su macOS: `brew install --cask gcc-arm-embedded`. La formula Homebrew
 `arm-none-eabi-gcc` non include newlib e non basta. Con altre versioni di GCC il
 firmware compila, ma il binario cambia: quella verificata sullo strumento è la 16.2.Rel1.
 
-    git clone --recursive <questa repo>
-    cd <repo>
+    git clone --recursive https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck.git
+    cd NanoVNA-V2Plus4-AntennaCheck
     make -C libopencm3 TARGETS=stm32/f1 SRCLIBDIR=$PWD/libopencm3/lib
     make BOARDNAME=board_v2_plus4 \
       EXTRA_CFLAGS="-DSWEEP_POINTS_MAX=201 -DSAVEAREA_MAX=6 -DDISPLAY_ST7796 -DDISPLAY_RGB666" \
