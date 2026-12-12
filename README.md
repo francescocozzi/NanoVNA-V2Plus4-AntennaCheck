@@ -13,8 +13,8 @@ preset di banda, suggerimento allunga/accorcia.
 - [x] Base funzionante sul Plus4 con bootloader attuale (firmware ufficiale 20251215)
 - [x] Display a 18 bit dei pannelli recenti
 - [x] Preset bande radioamatoriali (menu HAM BANDS, limiti IARU Regione 1)
-- [ ] Schermata Antenna Check (dip, R+jX, banda 2:1, SWR ai bordi)
-- [ ] Suggerimento allunga/accorcia
+- [x] Schermata Antenna Check (SWR al target, dip, R+jX, banda 2:1, SWR ai bordi, grafico SWR)
+- [x] Suggerimento allunga/accorcia (percentuale indicativa: presume risonanza ~ 1/lunghezza)
 - [ ] Wizard di calibrazione guidato
 
 ## Compilazione

@@ -33,6 +33,7 @@
 #include <mculib/printf.hpp>
 #include <mculib/printk.hpp>
 #include "gitversion.hpp"
+#include "antenna.hpp"
 
 using UIHW::UIEvent;
 using UIHW::UIEventButtons;
@@ -47,7 +48,7 @@ using namespace UIActions;
 int8_t previous_marker = MARKER_INVALID;
 
 enum {
-  UI_NORMAL, UI_MENU, UI_KEYPAD, UI_USB_MODE
+  UI_NORMAL, UI_MENU, UI_KEYPAD, UI_USB_MODE, UI_ANTENNA
 };
 
 enum {
@@ -791,32 +792,27 @@ static UI_FUNCTION_CALLBACK(menu_marker_op_cb)
   //redraw_all();
 }
 
-// Ham band presets: band edges of the IARU Region 1 band plan, in Hz.
-typedef struct {
-  uint32_t start;
-  uint32_t stop;
-} ham_band_t;
+// Sets START/STOP without ever leaving START above STOP in between.
+void ui_set_sweep_range(int64_t start, int64_t stop)
+{
+  if (start > get_sweep_frequency(ST_STOP)) {
+    set_sweep_frequency(ST_STOP, stop);
+    set_sweep_frequency(ST_START, start);
+  } else {
+    set_sweep_frequency(ST_START, start);
+    set_sweep_frequency(ST_STOP, stop);
+  }
+}
 
-static const ham_band_t ham_bands[] = {
-  {   1810000,   2000000 }, // 160 m
-  {   3500000,   3800000 }, //  80 m
-  {   5351500,   5366500 }, //  60 m
-  {   7000000,   7200000 }, //  40 m
-  {  10100000,  10150000 }, //  30 m
-  {  14000000,  14350000 }, //  20 m
-  {  18068000,  18168000 }, //  17 m
-  {  21000000,  21450000 }, //  15 m
-  {  24890000,  24990000 }, //  12 m
-  {  28000000,  29700000 }, //  10 m
-  {  50000000,  54000000 }, //   6 m
-  { 144000000, 146000000 }, //   2 m
-  { 430000000, 440000000 }, //  70 cm
-};
+int64_t ui_frequency_at(int index)
+{
+  return frequencyAt(index);
+}
 
 static UI_FUNCTION_ADV_CALLBACK(menu_band_acb)
 {
   (void)item;
-  if (data >= sizeof(ham_bands)/sizeof(ham_bands[0]))
+  if (data >= ham_bands_count)
     return;
   const ham_band_t *band = &ham_bands[data];
   if (b) {
@@ -825,14 +821,7 @@ static UI_FUNCTION_ADV_CALLBACK(menu_band_acb)
       b->icon = BUTTON_ICON_CHECK;
     return;
   }
-  // Moving up: set STOP first so START never ends up above STOP.
-  if (band->start > get_sweep_frequency(ST_STOP)) {
-    set_sweep_frequency(ST_STOP, band->stop);
-    set_sweep_frequency(ST_START, band->start);
-  } else {
-    set_sweep_frequency(ST_START, band->start);
-    set_sweep_frequency(ST_STOP, band->stop);
-  }
+  ui_set_sweep_range(band->start, band->stop);
   ui_mode_normal();
   draw_cal_status();
 }
@@ -1152,7 +1141,7 @@ const menuitem_t menu_stimulus[] = {
   { MT_CALLBACK, KM_SPAN, "SPAN",  (const void *)menu_keyboard_cb },
   { MT_CALLBACK, KM_CW, "CW FREQ", (const void *)menu_keyboard_cb },
   { MT_SUBMENU, 0, "CFG SWEEP", (const void *)menu_sweep_config },
-//  { MT_ADV_CALLBACK, 0, "PAUSE\nSWEEP", (const void *)menu_pause_acb },
+  { MT_ADV_CALLBACK, 0, "PAUSE\nSWEEP", (const void *)menu_pause_acb },
   { MT_CANCEL, 0, S_LARROW" BACK", NULL },
   { MT_NONE, 0, NULL, NULL } // sentinel
 };
@@ -1244,15 +1233,42 @@ const menuitem_t menu_config[] = {
   { MT_NONE, 0, NULL, NULL } // sentinel
 };
 
+static UI_FUNCTION_CALLBACK(menu_antenna_cb)
+{
+  (void)evt; (void)item; (void)data;
+  ui_mode = UI_ANTENNA;
+  // we may be inside draw_all_cells() (it processes events between cells):
+  // stop it before it draws over the new screen
+  plot_cancel();
+  area_width = AREA_WIDTH_NORMAL;
+  area_height = AREA_HEIGHT_NORMAL;
+  antenna_enter();
+}
+
+bool ui_antenna_active(void)
+{
+  return ui_mode == UI_ANTENNA;
+}
+
+// Back to the classic screen with the main menu open.
+void ui_antenna_exit(void)
+{
+  ui_mode = UI_NORMAL;
+  redraw_frame();
+  request_to_redraw_grid();
+  selection = 0;
+  ui_mode_menu();
+}
+
 const menuitem_t menu_top[] = {
   { MT_SUBMENU, 0, "DISPLAY", (const void *)menu_display },
   { MT_SUBMENU, 0, "MARKER", (const void *)menu_marker },
   { MT_SUBMENU, 0, "STIMULUS", (const void *)menu_stimulus },
   { MT_SUBMENU, 0, "HAM BANDS", (const void *)menu_bands },
+  { MT_CALLBACK, 0, "ANTENNA\nCHECK", (const void *)menu_antenna_cb },
   { MT_SUBMENU, 0, "CALIBRATE", (const void *)menu_cal },
   { MT_SUBMENU, 0, "RECALL", (const void *)menu_recall },
   { MT_SUBMENU, 0, "CONFIG", (const void *)menu_config },
-  { MT_ADV_CALLBACK, 0, "PAUSE\nSWEEP", (const void *)menu_pause_acb },
   { MT_NONE, 0, NULL, NULL } // sentinel
 };
 
@@ -2280,6 +2296,9 @@ ui_process(UIEvent evt)
     break;
   case UI_KEYPAD:
     ui_process_keypad(evt);
+    break;
+  case UI_ANTENNA:
+    antenna_process(evt);
     break;
   case UI_USB_MODE:
     if(evt.isLeverLongPress()) {

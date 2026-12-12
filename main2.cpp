@@ -49,6 +49,7 @@
 #include "stream_fifo.hpp"
 #include "sin_rom.hpp"
 #include "gain_cal.hpp"
+#include "antenna.hpp"
 
 #ifdef HAS_SELF_TEST
 #include "self_test.hpp"
@@ -1810,6 +1811,10 @@ int main(void) {
 		if(sweep_enabled) {
 			if(processDataPoint()) {
 				// a full sweep has completed
+				if (ui_antenna_active()) {
+					if(!lcdInhibit) antenna_on_sweep();
+					continue;
+				}
 				if ((domain_mode & DOMAIN_MODE) == DOMAIN_TIME) {
 					plot_into_index(measured);
 					ui_marker_track();
@@ -1821,6 +1826,9 @@ int main(void) {
 
 		// if we have no pending events, use idle cycles to refresh the graph
 		if(!eventQueue.readable()) {
+			// the Antenna Check screen draws itself after each sweep
+			if (ui_antenna_active())
+				continue;
 			if(sweep_enabled) {
 				if((domain_mode & DOMAIN_MODE) == DOMAIN_FREQ) {
 					plot_into_index(measured);

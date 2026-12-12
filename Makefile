@@ -10,6 +10,7 @@ EXTRA_CFLAGS	?= -DDISPLAY_ST7796
 DEVICE          = gd32f303cc_nofpu
 
 OBJS += $(BOARDNAME)/board.o \
+    antenna.o \
     Font5x7.o \
     Font7x13b.o \
     command_parser.o \

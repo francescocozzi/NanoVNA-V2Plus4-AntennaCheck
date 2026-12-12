@@ -8,6 +8,7 @@
 #include <board.hpp>
 #include <mculib/printf.hpp>
 #include "ui.hpp"
+#include "antenna.hpp"
 
 #define TRUE true
 #define FALSE false
@@ -1510,13 +1511,17 @@ draw_cell(int m, int n)
 void
 draw_all_cells(bool flush_markmap)
 {
+	// the Antenna Check screen owns the display
+	if (ui_antenna_active()) return;
 	int m, n;
 	for (m = 0; m < (area_width+CELLWIDTH-1) / CELLWIDTH; m++)
 		for (n = 0; n < (area_height+CELLHEIGHT-1) / CELLHEIGHT; n++) {
 			if ((markmap[0][n] | markmap[1][n]) & (1 << m)) {
 				draw_cell(m, n);
+				// plot_tick() processes UI events: one of them may have just
+				// opened the Antenna Check screen, which now owns the display
 				plot_tick();
-				if(plot_canceled)
+				if(plot_canceled || ui_antenna_active())
 					return;
 //				ili9341_fill(m*CELLWIDTH+OFFSETX, n*CELLHEIGHT, 2, 2, RGB565(255,0,0));
 			}
@@ -1534,6 +1539,8 @@ draw_all_cells(bool flush_markmap)
 void
 draw_all(bool flush)
 {
+	// the Antenna Check screen owns the display
+	if (ui_antenna_active()) return;
 	if(!plot_redraw_enable) return;
 	plot_canceled = false;
 	if (redraw_request & REDRAW_MARKER)
@@ -1786,6 +1793,8 @@ void padString(char* s, int len, char c = ' ') {
 void
 draw_frequencies(void)
 {
+	// the Antenna Check screen owns the display
+	if (ui_antenna_active()) return;
 	char buf[24];
 	ili9341_set_foreground(DEFAULT_FG_COLOR);
 	ili9341_set_background(DEFAULT_BG_COLOR);
@@ -1833,6 +1842,8 @@ draw_frequencies(void)
 void
 draw_cal_status(void)
 {
+	// the Antenna Check screen owns the display
+	if (ui_antenna_active()) return;
   int x = 0;
   int y = 100;
   char c[3];
