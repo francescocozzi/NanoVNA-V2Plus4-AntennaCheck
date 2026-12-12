@@ -91,5 +91,11 @@ flash: binary.hex
 bootload_firmware dfu: binary.bin
 	python3 bootload_firmware.py --file $< --serial $(BOOTLOAD_PORT)
 
+# genlink-rules.mk would regenerate $(LDSCRIPT) from libopencm3's generic
+# template whenever that template is newer (e.g. in a fresh clone), silently
+# replacing our hand-written linker scripts with one linked at 0x08000000.
+# Only use it for scripts that are actually generated.
+ifneq ($(filter generated.%,$(notdir $(LDSCRIPT))),)
 include $(OPENCM3_DIR)/mk/genlink-rules.mk
+endif
 include $(OPENCM3_DIR)/mk/gcc-rules.mk

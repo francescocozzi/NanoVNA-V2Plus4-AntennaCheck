@@ -18,7 +18,10 @@ preset di banda, suggerimento allunga/accorcia.
 - [ ] Wizard di calibrazione guidato
 
 ## Compilazione
-Serve `gcc-arm-none-eabi`.
+Serve la toolchain **Arm GNU Toolchain 16.2.Rel1** (`arm-none-eabi`, con newlib).
+Su macOS: `brew install --cask gcc-arm-embedded`. La formula Homebrew
+`arm-none-eabi-gcc` non include newlib e non basta. Con altre versioni di GCC il
+firmware compila, ma il binario cambia: quella verificata sullo strumento è la 16.2.Rel1.
 
     git clone --recursive <questa repo>
     cd <repo>

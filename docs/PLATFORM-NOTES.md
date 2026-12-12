@@ -3,6 +3,11 @@
 Base: nanovna-v2/NanoVNA2-firmware (commit 2021-09).
 
 ## Build
+Toolchain verificata: Arm GNU Toolchain 16.2.Rel1 (arm-none-eabi-gcc 16.2.1).
+Il Makefile non usa le regole genlink di libopencm3 per gli script scritti a mano:
+in un clone nuovo rigeneravano `plus4_app8000.ld` come script generico a 0x08000000.
+Dopo ogni build: SP = 0x2000BA10, magic 0xdeadbabf a offset 0x800, fine immagine < 0x08024800.
+
     make -C libopencm3 TARGETS=stm32/f1 SRCLIBDIR=$PWD/libopencm3/lib
     make BOARDNAME=board_v2_plus4 \
       EXTRA_CFLAGS="-DSWEEP_POINTS_MAX=201 -DSAVEAREA_MAX=6 -DDISPLAY_ST7796 -DDISPLAY_RGB666" \
