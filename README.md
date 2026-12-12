@@ -1,141 +1,53 @@
-## NanoVNA V2 Firmware
+# NanoVNA V2 Plus4 — Antenna Check firmware (IZ7KHR)
 
-This repository contains the source code to build the firmware for the NanoVNA V2 (S-A-A-2).
+Firmware alternativo per il **NanoVNA V2 Plus4** (NanoRFE/HCXQS, S-A-A-2),
+basato sul firmware open source NanoVNA V2 (edy555 et al., OwOComm) e pensato
+per l'uso sul campo con le antenne radioamatoriali: dip SWR, banda a 2:1,
+preset di banda, suggerimento allunga/accorcia.
 
-### Project website: https://nanorfe.com/nanovna-v2.html
+> ⚠️ Progetto sperimentale, non affiliato a NanoRFE/HCXQS. Usalo a tuo rischio.
+> Il bootloader e il livello di sistema dello strumento non vengono toccati:
+> per tornare al firmware ufficiale basta ricaricarlo dal bootloader.
 
-### Firmware downloads: https://nanorfe.com/nanovna-versions.html
+## Stato
+- [x] Base funzionante sul Plus4 con bootloader attuale (firmware ufficiale 20251215)
+- [x] Display a 18 bit dei pannelli recenti
+- [ ] Preset bande radioamatoriali
+- [ ] Schermata Antenna Check (dip, R+jX, banda 2:1, SWR ai bordi)
+- [ ] Suggerimento allunga/accorcia
+- [ ] Wizard di calibrazione guidato
 
-Developers chat room: https://discord.gg/DUH5Xk5
+## Compilazione
+Serve `gcc-arm-none-eabi`.
 
-Below is information for building and uploading the firmware.
+    git clone --recursive <questa repo>
+    cd <repo>
+    make -C libopencm3 TARGETS=stm32/f1 SRCLIBDIR=$PWD/libopencm3/lib
+    make BOARDNAME=board_v2_plus4 \
+      EXTRA_CFLAGS="-DSWEEP_POINTS_MAX=201 -DSAVEAREA_MAX=6 -DDISPLAY_ST7796 -DDISPLAY_RGB666" \
+      LDSCRIPT=./plus4_app8000.ld SRCLIBDIR=$PWD/libopencm3/lib
 
-## Installing the compiler
+Produce `binary.bin`.
 
-The ARM GCC compiler is maintained by ARM, and is also available by other methods.
+## Caricamento
+1. Spegni lo strumento, tieni premuto **JOG LEFT** e riaccendilo (schermo bianco = bootloader).
+2. Carica il firmware:
 
-### Debian Linux based systems
+       pip install pyserial progress
+       python3 bootload_firmware.py -s /dev/cu.usbmodemXXXX -f binary.bin
 
-On any recent Debian based installation:
-``` 
-sudo apt install gcc-arm-none-eabi
-```
+Per verificare cosa sta girando: `python3 tools/nanovna_diag.py`.
 
-### Installing the upstream toolchain direct from ARM
+**Non usare `gd32f303cc_with_bootloader_plus4.ld` con un programmatore ST-Link**:
+linka a 0x08000000 e sovrascriverebbe bootloader e livello di sistema.
 
-If you want to install the latest version of the gnu ARM toolchain:
+## Note tecniche
+Vedi [docs/PLATFORM-NOTES.md](docs/PLATFORM-NOTES.md): mappa della memoria del Plus4,
+interfaccia con il livello di sistema VNA-R, RAM riservata, display.
 
-1. Get the latest version of the toolchain from https://developer.arm.com/tools-and-software/open-source-software/developer-tools/gnu-toolchain/gnu-rm/downloads .
-You can download it using your browser or a command line tool like `wget`:
-```
-wget https://developer.arm.com/-/media/Files/downloads/gnu-rm/9-2020q2/gcc-arm-none-eabi-9-2020-q2-update-x86_64-linux.tar.bz2
-```
+## Licenza
+GPL v3 o successiva, come il codice originale (vedi `COPYING`).
+Il README originale del progetto upstream è in `README.upstream.md`.
 
-2. untar it, eg. in `/opt/toolchains`:
-```
-sudo mkdir -p /opt/toolchains
-sudo tar xvf -C /opt/toolchains gcc-arm-none-eabi-9-2020-q2-update-x86_64-linux.tar.bz2
-```
-
-3. set your PATH environment variable:
-```
-export PATH=/opt/toolchains/gcc-arm-none-eabi-9-2020-q2-update/bin:$PATH
-```
-
-## Downloading this source code
-
-The code is spread out over 3 repositories, 2 of which are submodules of the main NanoVNA-V2-firmware one:
-```
-git clone --recursive https://github.com/nanovna/NanoVNA-V2-firmware.git
-cd NanoVNA-V2-firmware
-```
-
-## Building
-Now you can build the firmware by running make in the firmware sources directory:
-```
-cd NanoVNA-V2-firmware
-make -j4 BOARDNAME=board_v2_plus EXTRA_CFLAGS="-DSWEEP_POINTS_MAX=201 -DSAVEAREA_MAX=7" LDSCRIPT=./gd32f303cc_with_bootloader.ld
-```
-Note that `SWEEP_POINTS_MAX` and `SAVEAREA_MAX` can be customized depending on hardware target.
-Since Plus4 ECAL is no longer needed, and the extra RAM can be used to increase `SWEEP_POINTS_MAX` to 301 points (warning: experimental! there may not be enough stack space if ram usage is near full).
-
-`BOARDNAME` should be set to:
-- `board_v2_2` for V2.2 hardware
-- `board_v2_plus` for V2 Plus hardware
-- `board_v2_plus4` for V2 Plus4 hardware
-
-For Plus4, a different linker script and display driver needs to be used. The build command line for the Plus4 is:
-```
-make -j4 BOARDNAME=board_v2_plus4 EXTRA_CFLAGS="-DSWEEP_POINTS_MAX=201 -DSAVEAREA_MAX=7 -DDISPLAY_ST7796" LDSCRIPT=./gd32f303cc_with_bootloader_plus4.ld
-```
-
-The first time you build the firmware on a fresh repository, there is a libopencm3 bug that sometimes causes the linker script to be overwritten with one that will not work. If the built firmware does not boot, try running the following commands, then rebuild:
-```
-git checkout -- gd32f303cc_with_bootloader.ld
-git checkout -- gd32f303cc_with_bootloader_plus4.ld
-```
-
-## To upload the firmware
-
-The GD32F303 processor does not support [USB DFU](https://www.usb.org/sites/default/files/DFU_1.1.pdf) mode like the STM32 chips do.
-Instead, a serial bootloader program is installed. Please do not attempt to use a standard USB DFU tool.
-
-All V2 devices contain a USB serial bootloader, and you can upload the firmware through USB without needing extra hardware.
-
-## Updating firmware using the USB serial bootloader
-
-You must restart the device in BOOTLOAD mode:
-
-```
-Switch the device off.
-Press and hold down the left button (the one closest to the Port 1 or the On/Off switch).
-Switch the device on (screen stays white), release the button.
-```
-
-You will see a blank white screen. This indicates that it is waiting for new firmware.
-Check for the existence of the USB serial port device. This should be the device-special file /dev/ttyACM0
-On a *nix system, the current user probably needs to be part of the dialout group to allow access to the device.
-
-Note that depending on your installation's *udev* rules, the new serial device initially appear as an Mobile Modem (3G/4G/etc)
-and it will not create the /dev/ttyACM0 port.  After a while the modem manager will give up and you can access the port.
-If this is too much of a burden, you can add udev rules to block modem manager from trying to control this port.
-
-
-Once the device is in BOOTLOAD mode, you can update the firmware using either [NanoVNA-QT](https://github.com/nanovna-v2/NanoVNA-QT) or the [bootload_firmware.py](bootload_firmware.py) Python script.
-
-
-#### Option 1: Upload firmware using NanoVNA-QT
-
-Select the serial port device /dev/ttyACM0 under the Device menu in NanoVNA-QT. A dialog will appear asking asking if you would like to flash a new firmware. Click yes, and select the firmware .bin file to flash.
-
-
-#### Option 2: Upload firmware using bootload_firmware.py
-Ensure you have Python version 3, and install [pyserial](https://github.com/pyserial/pyserial).
-
-On a Debian based system, you can get pyserial using:
-```
-sudo apt install python3-serial
-```
-
-Flashing can be done by running:
-```
-python bootload_firmware.py -f binary.bin
-```
-
-On some systems you may need to explicitly invoke python3 instead:
-```
-python3 bootload_firmware.py -f binary.bin
-```
-
-
-## Updating the firmware using an ST-Link
-
-### WARNING: It is imperative to back up the entire flash memory of the GD32 before updating the firmware using this method. Some devices have factory calibration data stored between the bootloader and application.
-
-The NanoVNA V2 firmware is installed at address 0x8004000 (V2/V2Plus) and 0x8008000 (V2Plus4).
-You can upload the firmware binary to that address using an ST-Link.
-
-The [bootloader](bootloader/binary.bin) is located at address 0x8000000, the start of the GD32F303 flash section.
-
-You can flash the firmware image using an [ST-Link](https://www.st.com/en/development-tools/st-link-v2.html) device, of which many inexpensive clones are available.
-Some reports indicate that the NanoVNAv2 cannot be powered via the 3.2v supply from the ST-Link, but should be powered from its own battery.
+Crediti: edy555 (NanoVNA originale), OwOComm / gabriel-tenma-white (NanoVNA V2),
+DiSlord, NanoRFE/HCXQS. Idea dell'interfaccia ispirata a NanoVNA-DipStick di HamRadioDude.

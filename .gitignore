@@ -6,3 +6,6 @@ gitversion.hpp
 *.*~
 tags
 cscope.out
+*.o
+board_*/*.o
+mculib/*.o
