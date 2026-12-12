@@ -284,6 +284,7 @@ show_version(void)
   ili9341_drawstring("Compiler: " PORT_COMPILER_NAME, x, y += step);
   ili9341_drawstring("Port Info: " PORT_INFO, x, y += step);
   ili9341_drawstring("Board: " BOARD_NAME, x, y += step);
+  ili9341_drawstring("FORK TEST3 IZ7KHR - RGB666 fix", x, y += step);
 
   while (true) {
     UIEvent evt = uiWaitEvent();

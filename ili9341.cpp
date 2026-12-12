@@ -251,7 +251,11 @@ static const uint8_t ili_init_seq[] = {
   // Interface Mode Control
   ILI9341_RGB_INTERFACE_CONTROL, 1, 0x00,
   // Frame Rate
+#ifdef DISPLAY_RGB666
+  ILI9341_FRAME_RATE_CONTROL_1, 2, 0xD0, 0x1F,   // come firmware NanoRFE 20251215
+#else
   ILI9341_FRAME_RATE_CONTROL_1, 2, 0x50, 0x10,
+#endif
   // Display Inversion Control , 2 Dot
   ILI9341_DISPLAY_INVERSION_CONTROL, 1, 0x00,
   // RGB/MCU Interface Control
@@ -261,15 +265,23 @@ static const uint8_t ili_init_seq[] = {
   // Power Control 1
 //  ILI9341_POWER_CONTROL_1, 2, 0x17, 0x15,
   // Power Control 2
+#ifdef DISPLAY_RGB666
+  ILI9341_VCOM_CONTROL_1, 4, 0x00, 0x00, 0x00, 0x00,   // come firmware NanoRFE 20251215
+#else
   ILI9341_POWER_CONTROL_2, 1, 0x41,
   // VCOM Control
 //ILI9341_VCOM_CONTROL_1, 3, 0x00, 0x4D, 0x90,
   ILI9341_VCOM_CONTROL_1, 3, 0x00, 0x12, 0x80,
+#endif
   // Memory Access
   ILI9341_MEMORY_ACCESS_CONTROL, 1, 0x28,  // landscape, BGR
 //ILI9341_MEMORY_ACCESS_CONTROL, 1, 0x20,  // landscape, RGB
   // Interface Pixel Format,	16bpp DPI and DBI and
+#ifdef DISPLAY_RGB666
+  ILI9341_PIXEL_FORMAT_SET, 1, 0x66,   // 18 bit/pixel
+#else
   ILI9341_PIXEL_FORMAT_SET, 1, 0x55,
+#endif
   // P-Gamma
   ILI9341_POSITIVE_GAMMA_CORRECTION, 15, 0x00, 0x03, 0x09, 0x08, 0x16, 0x0A, 0x3F, 0x78, 0x4C, 0x09, 0x0A, 0x08, 0x16, 0x1A, 0x0F,
   // N-Gamma

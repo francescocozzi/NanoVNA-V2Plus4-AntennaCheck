@@ -488,7 +488,31 @@ static void lcd_and_ui_setup() {
 	};
 	ili9341_spi_transfer_bulk = [](uint32_t words) {
 		while(lcdInhibit) ;
+#ifdef DISPLAY_RGB666
+		// pannelli Plus4 recenti (tipo ILI9488): via SPI accettano solo 18 bit/pixel.
+		// Converte il buffer RGB565 (byte-swapped) in RGB666, 3 byte per pixel.
+		static uint8_t rgb666buf[SPI_BUFFER_SIZE * 3];
+		const uint8_t* src = (const uint8_t*) ili9341_spi_buffer;
+		while(words > 0) {
+			uint32_t n = words > SPI_BUFFER_SIZE ? SPI_BUFFER_SIZE : words;
+			lcd_spi_waitDMA();
+			uint8_t* d = rgb666buf;
+			for(uint32_t i=0; i<n; i++) {
+				uint32_t v = (uint32_t(src[0]) << 8) | src[1];
+				src += 2;
+				// espansione a 8 bit pieni replicando i bit alti nei bassi
+				// (con 0xF8 il pannello mostra una dominante verde sul bianco)
+				uint32_t r5 = v >> 11, g6 = (v >> 5) & 0x3F, b5 = v & 0x1F;
+				*d++ = (r5 << 3) | (r5 >> 2);
+				*d++ = (g6 << 2) | (g6 >> 4);
+				*d++ = (b5 << 3) | (b5 >> 2);
+			}
+			lcd_spi_transfer_bulk(rgb666buf, n*3);
+			words -= n;
+		}
+#else
 		lcd_spi_transfer_bulk((uint8_t*)ili9341_spi_buffer, words*2);
+#endif
 	};
 	ili9341_spi_wait_bulk = []() {
 		lcd_spi_waitDMA();
@@ -526,6 +550,30 @@ static void lcd_and_ui_setup() {
 
 	ili9341_init();
 	lcd_spi_write();
+#ifdef COLOR_BAR_TEST
+	{
+		// 8 barre verticali da 60 px, byte grezzi per pixel (3 byte ciascuno)
+		static const uint8_t bars[8][3] = {
+			{0xFC,0x00,0x00}, {0x00,0xFC,0x00}, {0x00,0x00,0xFC}, {0xFC,0xFC,0xFC},
+			{0xF8,0xFC,0xF8}, {0xFC,0xFC,0x00}, {0x00,0xFC,0xFC}, {0x80,0x80,0x80}};
+		static uint8_t line[60*3];
+		for(int b=0; b<8; b++) {
+			for(int i=0;i<60;i++) { line[i*3]=bars[b][0]; line[i*3+1]=bars[b][1]; line[i*3+2]=bars[b][2]; }
+			uint32_t x0=b*60, x1=b*60+59, y0=0, y1=LCD_HEIGHT-1;
+			uint8_t xx[4]={uint8_t(x0>>8),uint8_t(x0),uint8_t(x1>>8),uint8_t(x1)};
+			uint8_t yy[4]={uint8_t(y0>>8),uint8_t(y0),uint8_t(y1>>8),uint8_t(y1)};
+			lcd_spi_waitDMA();
+			ili9341_spi_set_cs(true); digitalWrite(ili9341_dc, LOW); lcd_spi_transfer(0x2A,8); digitalWrite(ili9341_dc, HIGH);
+			for(int k=0;k<4;k++) lcd_spi_transfer(xx[k],8);
+			digitalWrite(ili9341_dc, LOW); lcd_spi_transfer(0x2B,8); digitalWrite(ili9341_dc, HIGH);
+			for(int k=0;k<4;k++) lcd_spi_transfer(yy[k],8);
+			digitalWrite(ili9341_dc, LOW); lcd_spi_transfer(0x2C,8); digitalWrite(ili9341_dc, HIGH);
+			for(int r=0; r<LCD_HEIGHT; r++) { lcd_spi_transfer_bulk(line, sizeof(line)); lcd_spi_waitDMA(); }
+			ili9341_spi_set_cs(false);
+		}
+		delay(15000);
+	}
+#endif
 	// show test pattern
 	//ili9341_test(5);
 	// clear screen
@@ -1851,12 +1899,12 @@ extern "C" {
 	uint8_t crashDiagBuf[128] alignas(8);
 	__attribute__((section(".start"), used))
 	const void* keepFunctions[] = {(void*)BOARD_REVISION_MAGIC, (void*)insertSamples,
-		(void*)&vnaMeasurement.sampleProcessor, (void*) adc_read,
+		(void*)0 /* 2025: null */, (void*) adc_read,
 		(void*)calculateSynthWait, (void*)&MEASUREMENT_NPERIODS_NORMAL,
 		(void*)&MEASUREMENT_NPERIODS_CALIBRATING, (void*)&MEASUREMENT_ECAL_INTERVAL,
 		(void*)&MEASUREMENT_NWAIT_SWITCH, &lo_freq, &adf4350_freqStep,
 		sinROM50x1, sinROM48x1, sinROM25x2, sinROM24x2, sinROM10x2, sinROM200x1,
-		(void*)adc_process, &outputRawSamples, (void*)&vnaMeasurement.nPeriodsMultiplier,
+		(void*)adc_process, &outputRawSamples, (void*)0 /* 2025: null */,
 		crashDiagBuf, sinROM100x1, (void*) adcBuffer};
 	__attribute__((used))
 	void __assert_fail(const char *__assertion, const char *__file,
