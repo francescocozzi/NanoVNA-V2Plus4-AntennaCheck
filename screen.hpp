@@ -7,6 +7,7 @@
  */
 #include <stdint.h>
 #include "ili9341.hpp"
+#include "common.hpp"
 
 // ---- colours -------------------------------------------------------------
 #define SCR_BG        RGB565(  0,   0,   0)
@@ -37,6 +38,17 @@ void scr_key(int i, const char *label, bool primary);
 int  scr_key_at(int x, int y);
 // Top bar with a title on the left.
 void scr_bar(const char *title);
+// CAL OK / CAL RANGE / NO CAL in the top bar, ending at x = right.
+void scr_cal_label(int right);
+
+// ---- RF values and their display --------------------------------------------
+float    rf_swr(complexf gamma);                     // 99 for |gamma| >= 0.999
+void     rf_z(complexf gamma, float *r, float *x);   // 50 ohm reference
+uint16_t swr_color(float swr);                       // green, yellow, orange, red
+void     fmt_mhz(char *buf, int len, int64_t hz);    // "14.175" (kHz resolution)
+void     fmt_swr(char *buf, int len, float swr);     // "1.35", ">9.9"
+// Five squares and EXCELLENT / GOOD / FAIR / POOR / BAD, 12 px high.
+void     scr_rating(int x, int y, float swr);
 
 // ---- lists (main menu, settings, band lists) -------------------------------
 #define SCR_LIST_Y    (SCR_BAR_H + 4)

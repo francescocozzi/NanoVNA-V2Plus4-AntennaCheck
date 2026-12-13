@@ -14,6 +14,7 @@ OBJS += $(BOARDNAME)/board.o \
     antenna.o \
     screen.o \
     calwiz.o \
+    tune.o \
     Font5x7.o \
     Font7x13b.o \
     command_parser.o \

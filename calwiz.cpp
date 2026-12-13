@@ -69,11 +69,6 @@ static int64_t cw_orig_start, cw_orig_stop;
 #define ART_X     300
 #define ART_Y     60
 
-// "14.175" (kHz resolution)
-static void fmt_mhz(char *buf, int len, int64_t hz) {
-  int32_t khz = (int32_t)((hz + 500) / 1000);
-  chsnprintf(buf, len, "%d.%03d", (int)(khz / 1000), (int)(khz % 1000));
-}
 
 static void clear_body(void) {
   ili9341_fill(0, SCR_BAR_H, LCD_WIDTH, SCR_KEY_Y - SCR_BAR_H, SCR_BG);

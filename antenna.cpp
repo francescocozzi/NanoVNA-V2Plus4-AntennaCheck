@@ -76,37 +76,10 @@ static int64_t  ac_target;            // Hz
 static uint8_t  ac_skip;              // sweeps to ignore after a change
 static bool     ac_valid;             // a full sweep of this band is in
 
-// ---- small helpers -------------------------------------------------------
-static float gamma_swr(complexf g) {
-  float x = abs(g);
-  if (x >= 0.999f) return 99.f;
-  return (1 + x) / (1 - x);
-}
 
-static void gamma_z(complexf g, float *r, float *x) {
-  float re = g.real(), im = g.imag();
-  float d = 50.f / ((1 - re) * (1 - re) + im * im);
-  *r = ((1 + re) * (1 - re) - im * im) * d;
-  *x = 2 * im * d;
-}
 
-// "14.175" (kHz resolution)
-static void fmt_mhz(char *buf, int len, int64_t hz) {
-  int32_t khz = (int32_t)((hz + 500) / 1000);
-  chsnprintf(buf, len, "%d.%03d", (int)(khz / 1000), (int)(khz % 1000));
-}
 
-static void fmt_swr(char *buf, int len, float s) {
-  if (s >= 9.95f) chsnprintf(buf, len, ">9.9");
-  else            chsnprintf(buf, len, "%.2f", s);
-}
 
-static uint16_t swr_color(float s) {
-  if (s <= 1.5f) return SCR_GOOD;
-  if (s <= 2.0f) return SCR_ACCENT;
-  if (s <= 3.0f) return SCR_WARN;
-  return SCR_BAD;
-}
 
 // ---- sweep data ----------------------------------------------------------
 static int points(void) { return sweep_points; }
@@ -126,7 +99,7 @@ static complexf gamma_at(int64_t f) {
   return measured[0][i] * (1 - t) + measured[0][i + 1] * t;
 }
 
-static float swr_at_index(int i) { return gamma_swr(measured[0][i]); }
+static float swr_at_index(int i) { return rf_swr(measured[0][i]); }
 
 // Frequency where the SWR crosses 2.0 between points a and b (adjacent).
 static int64_t cross21(int a, int b) {
@@ -276,16 +249,11 @@ static void draw_values(void) {
 
   // SWR at the target, large, with rating
   complexf gt = gamma_at(ac_target);
-  float st = gamma_swr(gt);
+  float st = rf_swr(gt);
   fmt_swr(buf, sizeof(buf), st);
   int x = scr_text_scaled(buf, PANEL_X, BIG_Y, BIG_SCALE, swr_color(st), SCR_BG);
   (void)x;
-  int squares = st <= 1.2f ? 5 : st <= 1.5f ? 4 : st <= 2.0f ? 3 : st <= 3.0f ? 2 : 1;
-  static const char *const rating[] = { "", "BAD", "POOR", "FAIR", "GOOD", "EXCELLENT" };
-  int ry = BIG_Y + FONT_GET_HEIGHT * BIG_SCALE + 8;
-  for (int i = 0; i < 5; i++)
-    ili9341_fill(PANEL_X + i * 16, ry, 12, 12, i < squares ? swr_color(st) : SCR_KEY);
-  scr_text(rating[squares], PANEL_X + 90, ry + 1, swr_color(st), SCR_BG);
+  scr_rating(PANEL_X, BIG_Y + FONT_GET_HEIGHT * BIG_SCALE + 8, st);
 
   // best SWR and where
   fmt_swr(a, sizeof(a), best);
@@ -300,7 +268,7 @@ static void draw_values(void) {
 
   // impedance at the target
   float r, xr;
-  gamma_z(gt, &r, &xr);
+  rf_z(gt, &r, &xr);
   if (r > 9999.f || r < -9999.f) chsnprintf(buf, sizeof(buf), "open?");
   else {
     float ax = xr < 0 ? -xr : xr;
@@ -329,7 +297,7 @@ static void draw_values(void) {
 
   // SWR at the band edges
   const ham_band_t *b = &ham_bands[ac_band];
-  float s_lo = gamma_swr(gamma_at(b->start)), s_hi = gamma_swr(gamma_at(b->stop));
+  float s_lo = rf_swr(gamma_at(b->start)), s_hi = rf_swr(gamma_at(b->stop));
   fmt_swr(a, sizeof(a), s_lo);
   fmt_swr(b2, sizeof(b2), s_hi);
   chsnprintf(buf, sizeof(buf), "%s  /  %s", a, b2);
@@ -409,6 +377,11 @@ static int band_of_sweep(void) {
 
 const char *antenna_band_name(void) {
   return ham_bands[ac_band].name;
+}
+
+int64_t antenna_target(void) {
+  if (ac_target) return ac_target;
+  return ((int64_t)ham_bands[ac_band].start + ham_bands[ac_band].stop) / 2;
 }
 
 void antenna_enter(void) {

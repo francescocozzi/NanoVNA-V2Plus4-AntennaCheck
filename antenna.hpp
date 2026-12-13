@@ -21,8 +21,9 @@ extern const int ham_bands_count;
 void antenna_enter(void);
 // Called by the main loop when a full sweep has completed.
 void antenna_on_sweep(void);
-// Name of the band Antenna Check shows ("40m").
+// Name of the band Antenna Check shows ("40m"), and its target in Hz.
 const char *antenna_band_name(void);
+int64_t antenna_target(void);
 // Touch and jog events while the screen is shown.
 void antenna_process(UIHW::UIEvent evt);
 

@@ -36,11 +36,12 @@ HF + 6 m or all ham bands).</td>
 </tr>
 <tr>
 <td><img src="docs/images/calwiz-done.png" width="400" alt="Calibration wizard, done"></td>
-<td></td>
+<td><img src="docs/images/tune-mode.png" width="400" alt="Tune Mode"></td>
 </tr>
 <tr>
 <td>Last page: save to slot 0 (loaded at power-on), 1 or 2.</td>
-<td></td>
+<td><b>Tune Mode</b>: one frequency, measured live, for adjusting a tuner or
+trimming a whip. The bar keeps the best SWR seen.</td>
 </tr>
 </table>
 
@@ -54,6 +55,9 @@ programs such as NanoVNA-QT still work.
 - **Antenna Check**: main menu &rarr; Antenna Check. `BAND` keys change band, the jog
   moves the target frequency, a tap on the chart puts the target there,
   MENU or a jog press goes back to the classic screen.
+- **Tune Mode**: main menu &rarr; Tune Mode. `-` / `+` or the jog change the
+  frequency, STEP (or a jog press) the step, a tap on the bar clears the best
+  SWR. It starts on the Antenna Check target.
 - **Calibration**: main menu &rarr; Calibrate, or tap the calibration status
   (NO CAL / CAL OK / CAL RANGE) at the top right of Antenna Check.
   Calibrate HF + 6 m or all ham bands and save to slot 0: Antenna Check then
@@ -71,7 +75,7 @@ programs such as NanoVNA-QT still work.
 - [x] Guided calibration wizard (OPEN, SHORT, LOAD, optional THRU, save to a slot)
 - [x] USB screenshot on the 18-bit panel
 - [x] Main menu in the style of NanoVNA-DipStick, classic screens removed
-- [ ] Tune Mode
+- [x] Tune Mode (one frequency live: SWR, R+jX, |Z|, phase, return loss, Q, series L or C, SWR meter)
 - [ ] Multi-band Scan
 - [ ] SWR, Smith and R+jX charts
 - [ ] Cable Check and Coax Test

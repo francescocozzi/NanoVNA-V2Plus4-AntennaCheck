@@ -8,8 +8,10 @@
  * (at your option) any later version. See COPYING.
  */
 #include "screen.hpp"
+#include "calwiz.hpp"
 #include "Font.h"
 #include "plot.hpp"
+#include <mculib/printf.hpp>
 
 int scr_text_width(const char *s, int scale) {
   int w = 0;
@@ -95,4 +97,53 @@ int scr_list_row_at(int x, int y) {
   (void)x;
   if (y < SCR_LIST_Y || y >= SCR_LIST_Y + SCR_ROWS * SCR_ROW_H) return -1;
   return (y - SCR_LIST_Y) / SCR_ROW_H;
+}
+
+// ---- RF values ---------------------------------------------------------------
+float rf_swr(complexf g) {
+  float x = abs(g);
+  if (x >= 0.999f) return 99.f;
+  return (1 + x) / (1 - x);
+}
+
+void rf_z(complexf g, float *r, float *x) {
+  float re = g.real(), im = g.imag();
+  float d = 50.f / ((1 - re) * (1 - re) + im * im);
+  *r = ((1 + re) * (1 - re) - im * im) * d;
+  *x = 2 * im * d;
+}
+
+uint16_t swr_color(float s) {
+  if (s <= 1.5f) return SCR_GOOD;
+  if (s <= 2.0f) return SCR_ACCENT;
+  if (s <= 3.0f) return SCR_WARN;
+  return SCR_BAD;
+}
+
+void fmt_mhz(char *buf, int len, int64_t hz) {
+  int32_t khz = (int32_t)((hz + 500) / 1000);
+  chsnprintf(buf, len, "%d.%03d", (int)(khz / 1000), (int)(khz % 1000));
+}
+
+void fmt_swr(char *buf, int len, float s) {
+  if (s >= 9.95f) chsnprintf(buf, len, ">9.9");
+  else            chsnprintf(buf, len, "%.2f", s);
+}
+
+void scr_rating(int x, int y, float st) {
+  static const char *const rating[] = { "", "BAD", "POOR", "FAIR", "GOOD", "EXCELLENT" };
+  int squares = st <= 1.2f ? 5 : st <= 1.5f ? 4 : st <= 2.0f ? 3 : st <= 3.0f ? 2 : 1;
+  uint16_t c = swr_color(st);
+  ili9341_fill(x, y, 90 + scr_text_width("EXCELLENT", 1), 12, SCR_BG);
+  for (int i = 0; i < 5; i++)
+    ili9341_fill(x + i * 16, y, 12, 12, i < squares ? c : SCR_KEY);
+  scr_text(rating[squares], x + 90, y + 1, c, SCR_BG);
+}
+
+void scr_cal_label(int right) {
+  int st = ui_cal_state();
+  const char *s = st == 1 ? "CAL OK" : st == 2 ? "CAL RANGE" : "NO CAL";
+  int w = scr_text_width("CAL RANGE", 1);
+  ili9341_fill(right - w, 4, w, SCR_BAR_H - 8, SCR_BAR);
+  scr_text(s, right - scr_text_width(s, 1), 7, st == 1 ? SCR_GOOD : SCR_WARN, SCR_BAR);
 }

@@ -29,6 +29,7 @@
 #include "app.hpp"
 #include "antenna.hpp"
 #include "calwiz.hpp"
+#include "tune.hpp"
 #include "screen.hpp"
 
 using UIHW::UIEvent;
@@ -377,9 +378,9 @@ static void list_process(UIEvent evt) {
 }
 
 // ---- main menu -----------------------------------------------------------------
-enum { M_ANTENNA, M_CALIBRATE, M_SETTINGS, M_COUNT };
+enum { M_ANTENNA, M_TUNE, M_CALIBRATE, M_SETTINGS, M_COUNT };
 static const char *const menu_labels[M_COUNT] = {
-  "Antenna Check", "Calibrate", "Settings",
+  "Antenna Check", "Tune Mode", "Calibrate", "Settings",
 };
 
 static void menu_value(int i, char *buf, int len) {
@@ -387,6 +388,14 @@ static void menu_value(int i, char *buf, int len) {
   case M_ANTENNA:
     chsnprintf(buf, len, "%s", antenna_band_name());
     break;
+  case M_TUNE: {
+    int64_t f = tune_frequency();
+    if (f == 0) f = antenna_target();
+    char m[16];
+    fmt_mhz(m, sizeof(m), f);
+    chsnprintf(buf, len, "%s MHz", m);
+    break;
+  }
   case M_CALIBRATE:
     chsnprintf(buf, len, "OPEN SHORT LOAD");
     break;
@@ -396,6 +405,7 @@ static void menu_value(int i, char *buf, int len) {
 static void menu_open(int i) {
   switch (i) {
   case M_ANTENNA:   app_open(PAGE_ANTENNA); break;
+  case M_TUNE:      app_open(PAGE_TUNE); break;
   case M_CALIBRATE: ui_open_calwiz(false); break;
   case M_SETTINGS:  app_open(PAGE_SETTINGS); break;
   }
@@ -467,6 +477,7 @@ void app_open(int p)
   switch (p) {
   case PAGE_ANTENNA:  antenna_enter(); break;
   case PAGE_CALWIZ:   calwiz_enter(false); break;
+  case PAGE_TUNE:     tune_enter(); break;
   case PAGE_SETTINGS: list_show(&settings_menu); break;
   default:            page = PAGE_MENU; list_show(&main_menu); break;
   }
@@ -481,6 +492,7 @@ void app_on_sweep(void)
 {
   if (usb_mode) return;
   if (page == PAGE_ANTENNA) antenna_on_sweep();
+  else if (page == PAGE_TUNE) tune_on_sweep();
 }
 
 void ui_process(UIEvent evt)
@@ -506,6 +518,7 @@ void ui_process(UIEvent evt)
   switch (page) {
   case PAGE_ANTENNA: antenna_process(evt); break;
   case PAGE_CALWIZ:  calwiz_process(evt); break;
+  case PAGE_TUNE:    tune_process(evt); break;
   default:           list_process(evt); break;
   }
 }
