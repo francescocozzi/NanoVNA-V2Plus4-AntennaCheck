@@ -290,7 +290,11 @@ static void draw_values(void) {
   // best SWR and where
   fmt_swr(a, sizeof(a), best);
   fmt_mhz(b2, sizeof(b2), f_at(best_i));
-  bool dip_at_edge = (best_i == 0 || best_i == n - 1);
+  // a minimum in the first or last 2% of the sweep is the curve still
+  // falling towards the edge (plus noise), not a dip inside the sweep
+  int edge = n / 50 > 1 ? n / 50 : 1;
+  bool dip_low = best_i <= edge, dip_high = best_i >= n - 1 - edge;
+  bool dip_at_edge = dip_low || dip_high;
   chsnprintf(buf, sizeof(buf), "%s @ %s", a, b2);
   draw_row(0, buf, dip_at_edge ? SCR_WARN : swr_color(best));
 
@@ -349,12 +353,12 @@ static void draw_values(void) {
     fmt_swr(b2, sizeof(b2), worst);
     strncat(detail, b2, sizeof(detail) - strlen(detail) - 1);
     strncat(detail, " over the sweep", sizeof(detail) - strlen(detail) - 1);
-  } else if (best_i == 0) {
+  } else if (dip_low) {
     hint = "SHORTEN";
-    chsnprintf(detail, sizeof(detail), "dip below the sweep");
-  } else if (best_i == n - 1) {
+    chsnprintf(detail, sizeof(detail), "dip at or below the sweep start");
+  } else if (dip_high) {
     hint = "LENGTHEN";
-    chsnprintf(detail, sizeof(detail), "dip above the sweep");
+    chsnprintf(detail, sizeof(detail), "dip at or above the sweep end");
   } else {
     int64_t diff = f_dip - ac_target;
     int64_t adiff = diff < 0 ? -diff : diff;
