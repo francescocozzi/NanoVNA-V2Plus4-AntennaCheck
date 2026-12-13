@@ -9,3 +9,4 @@ cscope.out
 *.o
 board_*/*.o
 mculib/*.o
+__pycache__/

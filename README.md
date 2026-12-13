@@ -9,6 +9,51 @@ lengthen/shorten hint.
 > The instrument's bootloader and system layer are never touched:
 > to go back to the official firmware, just load it again from the bootloader.
 
+## Screenshots
+All captured from the instrument over USB with `tools/nanovna_screenshot.py`.
+
+<table>
+<tr>
+<td><img src="docs/images/antenna-check.png" width="400" alt="Antenna Check screen"></td>
+<td><img src="docs/images/ham-bands.png" width="400" alt="HAM BANDS menu"></td>
+</tr>
+<tr>
+<td><b>Antenna Check</b> on 10 m, with a 50 &Omega; load after calibration:
+SWR at the target, impedance, 2:1 width, SWR at the band edges and the SWR
+chart of the band. A flat curve shows FLAT, NO DIP; with an antenna the hint
+says SHORTEN or LENGTHEN and by how much.</td>
+<td><b>HAM BANDS</b> menu: one tap sets the sweep to a band
+(IARU Region 1 edges), 160 m to 70 cm.</td>
+</tr>
+<tr>
+<td><img src="docs/images/calwiz-intro.png" width="400" alt="Calibration wizard, intro"></td>
+<td><img src="docs/images/calwiz-open.png" width="400" alt="Calibration wizard, OPEN step"></td>
+</tr>
+<tr>
+<td><b>Calibration wizard</b>, intro: the range to calibrate (current sweep,
+HF + 6 m or all ham bands).</td>
+<td>One page per standard, with the port to use.</td>
+</tr>
+<tr>
+<td><img src="docs/images/calwiz-done.png" width="400" alt="Calibration wizard, done"></td>
+<td></td>
+</tr>
+<tr>
+<td>Last page: save to slot 0 (loaded at power-on), 1 or 2.</td>
+<td></td>
+</tr>
+</table>
+
+## Using it
+- **Antenna Check**: MENU &rarr; ANTENNA CHECK. `BAND` keys change band, the jog
+  moves the target frequency, a tap on the chart puts the target there,
+  MENU or a jog press goes back to the classic screen.
+- **Calibration**: CALIBRATE &rarr; CAL WIZARD, or tap the calibration status
+  (NO CAL / CAL OK / CAL RANGE) at the top right of Antenna Check.
+  Calibrate HF + 6 m or all ham bands and save to slot 0: Antenna Check then
+  reuses that calibration on every band. CAL RANGE means the band is outside
+  the saved calibration.
+
 ## Status
 - [x] Working base on the Plus4 with the current bootloader (official firmware 20251215)
 - [x] 18-bit display of recent panels
