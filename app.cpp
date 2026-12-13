@@ -32,6 +32,7 @@
 #include "tune.hpp"
 #include "scan.hpp"
 #include "chart.hpp"
+#include "cable.hpp"
 #include "screen.hpp"
 
 using UIHW::UIEvent;
@@ -218,8 +219,15 @@ void ui_mode_normal(void)
 }
 
 // ---- actions used by the pages (only this file calls into main2.cpp) ------
+// Sweeps to drop after a change of range, before the pages see them. The
+// sweep runs in the closed system layer and points measured with the old
+// range can still arrive in the first complete sweep after the change and,
+// at times, in the second: the pages drop one more themselves.
+static uint8_t app_settle;
+
 void ui_set_sweep_range(int64_t start, int64_t stop)
 {
+  app_settle = 1;
   // never leave START above STOP in between
   if (start > UIActions::get_sweep_frequency(ST_STOP)) {
     UIActions::set_sweep_frequency(ST_STOP, stop);
@@ -381,9 +389,10 @@ static void list_process(UIEvent evt) {
 }
 
 // ---- main menu -----------------------------------------------------------------
-enum { M_ANTENNA, M_SCAN, M_TUNE, M_CHART, M_CALIBRATE, M_SETTINGS, M_COUNT };
+enum { M_ANTENNA, M_SCAN, M_TUNE, M_CHART, M_CABLE, M_COAX, M_CALIBRATE, M_SETTINGS, M_COUNT };
 static const char *const menu_labels[M_COUNT] = {
-  "Antenna Check", "Multi-band Scan", "Tune Mode", "Charts", "Calibrate", "Settings",
+  "Antenna Check", "Multi-band Scan", "Tune Mode", "Charts", "Cable Check", "Coax Test",
+  "Calibrate", "Settings",
 };
 
 static void menu_value(int i, char *buf, int len) {
@@ -405,6 +414,12 @@ static void menu_value(int i, char *buf, int len) {
   case M_CHART:
     chsnprintf(buf, len, "%s, %s", chart_name(), antenna_band_name());
     break;
+  case M_CABLE:
+    chsnprintf(buf, len, "%s", cable_coax_name());
+    break;
+  case M_COAX:
+    chsnprintf(buf, len, "Z0 and VF");
+    break;
   case M_CALIBRATE:
     chsnprintf(buf, len, "OPEN SHORT LOAD");
     break;
@@ -417,6 +432,8 @@ static void menu_open(int i) {
   case M_SCAN:      app_open(PAGE_SCAN); break;
   case M_TUNE:      app_open(PAGE_TUNE); break;
   case M_CHART:     app_open(PAGE_CHART); break;
+  case M_CABLE:     app_open(PAGE_CABLE); break;
+  case M_COAX:      app_open(PAGE_COAX); break;
   case M_CALIBRATE: ui_open_calwiz(false); break;
   case M_SETTINGS:  app_open(PAGE_SETTINGS); break;
   }
@@ -491,6 +508,8 @@ void app_open(int p)
   case PAGE_TUNE:     tune_enter(); break;
   case PAGE_SCAN:     scan_enter(); break;
   case PAGE_CHART:    chart_enter(); break;
+  case PAGE_CABLE:    cable_enter(); break;
+  case PAGE_COAX:     coax_enter(); break;
   case PAGE_SETTINGS: list_show(&settings_menu); break;
   default:            page = PAGE_MENU; list_show(&main_menu); break;
   }
@@ -504,10 +523,13 @@ void app_start(void)
 void app_on_sweep(void)
 {
   if (usb_mode) return;
+  if (app_settle) { app_settle--; return; }
   if (page == PAGE_ANTENNA) antenna_on_sweep();
   else if (page == PAGE_TUNE) tune_on_sweep();
   else if (page == PAGE_SCAN) scan_on_sweep();
   else if (page == PAGE_CHART) chart_on_sweep();
+  else if (page == PAGE_CABLE) cable_on_sweep();
+  else if (page == PAGE_COAX) coax_on_sweep();
 }
 
 void ui_process(UIEvent evt)
@@ -536,6 +558,8 @@ void ui_process(UIEvent evt)
   case PAGE_TUNE:    tune_process(evt); break;
   case PAGE_SCAN:    scan_process(evt); break;
   case PAGE_CHART:   chart_process(evt); break;
+  case PAGE_CABLE:   cable_process(evt); break;
+  case PAGE_COAX:    coax_process(evt); break;
   default:           list_process(evt); break;
   }
 }

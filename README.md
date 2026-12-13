@@ -61,6 +61,14 @@ with frequency, SWR, Z and return loss on the left.</td>
 <td><b>Smith chart</b> with the 2:1 circle in green.</td>
 <td><b>R + jX chart</b>: R in yellow, X in blue; the scale adapts.</td>
 </tr>
+<tr>
+<td><img src="docs/images/cable-check.png" width="400" alt="Cable Check"></td>
+<td></td>
+</tr>
+<tr>
+<td><b>Cable Check</b> on a 16 cm RG-178 pigtail, far end open.</td>
+<td></td>
+</tr>
 </table>
 
 ## Using it
@@ -79,6 +87,15 @@ programs such as NanoVNA-QT still work.
 - **Charts**: main menu &rarr; Charts. SWR, Smith and R + jX over the band
   plus half its width on each side. The jog or a tap moves the marker, CHART
   (or a jog press) switches chart, the band is shared with Antenna Check.
+- **Cable Check**: main menu &rarr; Cable Check, far end open or shorted. The
+  length comes from the delay (2-52 MHz sweep, 2-12 MHz for cables over about
+  100 m) and the velocity factor of the coax chosen with COAX, so it is only as
+  good as that VF. TABLE measures the one-way loss on every band; on short
+  cables the loss is too small to read. The coax choice is kept until power-off.
+- **Coax Test**: main menu &rarr; Coax Test. Far end open, MEASURE; shorted,
+  MEASURE. Z0 = sqrt(Zopen x Zshort) needs neither length nor VF, but the
+  cable must be at least about 30 cm. Set your length with the jog for the VF;
+  USE VF makes it Cable Check's Custom coax.
 - **Tune Mode**: main menu &rarr; Tune Mode. `-` / `+` or the jog change the
   frequency, STEP (or a jog press) the step, a tap on the bar clears the best
   SWR. It starts on the Antenna Check target.
@@ -102,7 +119,7 @@ programs such as NanoVNA-QT still work.
 - [x] Tune Mode (one frequency live: SWR, R+jX, |Z|, phase, return loss, Q, series L or C, SWR meter)
 - [x] Multi-band Scan (best SWR and where in every band of a group, HF or VHF/UHF)
 - [x] SWR, Smith and R+jX charts with a marker
-- [ ] Cable Check and Coax Test
+- [x] Cable Check (length, far end, loss per band) and Coax Test (Z0, velocity factor)
 
 ## Building
 You need **Arm GNU Toolchain 16.2.Rel1** (`arm-none-eabi`, with newlib).

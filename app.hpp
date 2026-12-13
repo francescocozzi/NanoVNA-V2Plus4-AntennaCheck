@@ -15,6 +15,8 @@ enum {
   PAGE_TUNE,
   PAGE_SCAN,
   PAGE_CHART,
+  PAGE_CABLE,
+  PAGE_COAX,
 };
 
 // First page after power-on.
