@@ -252,7 +252,7 @@ static const uint8_t ili_init_seq[] = {
   ILI9341_RGB_INTERFACE_CONTROL, 1, 0x00,
   // Frame Rate
 #ifdef DISPLAY_RGB666
-  ILI9341_FRAME_RATE_CONTROL_1, 2, 0xD0, 0x1F,   // come firmware NanoRFE 20251215
+  ILI9341_FRAME_RATE_CONTROL_1, 2, 0xD0, 0x1F,   // as in NanoRFE firmware 20251215
 #else
   ILI9341_FRAME_RATE_CONTROL_1, 2, 0x50, 0x10,
 #endif
@@ -266,7 +266,7 @@ static const uint8_t ili_init_seq[] = {
 //  ILI9341_POWER_CONTROL_1, 2, 0x17, 0x15,
   // Power Control 2
 #ifdef DISPLAY_RGB666
-  ILI9341_VCOM_CONTROL_1, 4, 0x00, 0x00, 0x00, 0x00,   // come firmware NanoRFE 20251215
+  ILI9341_VCOM_CONTROL_1, 4, 0x00, 0x00, 0x00, 0x00,   // as in NanoRFE firmware 20251215
 #else
   ILI9341_POWER_CONTROL_2, 1, 0x41,
   // VCOM Control

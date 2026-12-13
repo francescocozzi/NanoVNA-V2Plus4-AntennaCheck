@@ -1,28 +1,28 @@
 # NanoVNA V2 Plus4 — Antenna Check firmware (IZ7KHR)
 
-Firmware alternativo per il **NanoVNA V2 Plus4** (NanoRFE/HCXQS, S-A-A-2),
-basato sul firmware open source NanoVNA V2 (edy555 et al., OwOComm) e pensato
-per l'uso sul campo con le antenne radioamatoriali: dip SWR, banda a 2:1,
-preset di banda, suggerimento allunga/accorcia.
+Alternative firmware for the **NanoVNA V2 Plus4** (NanoRFE/HCXQS, S-A-A-2),
+based on the open source NanoVNA V2 firmware (edy555 et al., OwOComm) and meant
+for field work on amateur radio antennas: SWR dip, 2:1 bandwidth, band presets,
+lengthen/shorten hint.
 
-> ⚠️ Progetto sperimentale, non affiliato a NanoRFE/HCXQS. Usalo a tuo rischio.
-> Il bootloader e il livello di sistema dello strumento non vengono toccati:
-> per tornare al firmware ufficiale basta ricaricarlo dal bootloader.
+> ⚠️ Experimental project, not affiliated with NanoRFE/HCXQS. Use at your own risk.
+> The instrument's bootloader and system layer are never touched:
+> to go back to the official firmware, just load it again from the bootloader.
 
-## Stato
-- [x] Base funzionante sul Plus4 con bootloader attuale (firmware ufficiale 20251215)
-- [x] Display a 18 bit dei pannelli recenti
-- [x] Preset bande radioamatoriali (menu HAM BANDS, limiti IARU Regione 1)
-- [x] Schermata Antenna Check (SWR al target, dip, R+jX, banda 2:1, SWR ai bordi, grafico SWR)
-- [x] Suggerimento allunga/accorcia (percentuale indicativa: presume risonanza ~ 1/lunghezza)
-- [ ] Wizard di calibrazione guidato
-- [x] Screenshot USB sul pannello a 18 bit
+## Status
+- [x] Working base on the Plus4 with the current bootloader (official firmware 20251215)
+- [x] 18-bit display of recent panels
+- [x] Ham band presets (HAM BANDS menu, IARU Region 1 band edges)
+- [x] Antenna Check screen (SWR at target, dip, R+jX, 2:1 bandwidth, SWR at band edges, SWR chart)
+- [x] Lengthen/shorten hint (approximate percentage: assumes resonance ~ 1/length)
+- [ ] Guided calibration wizard
+- [x] USB screenshot on the 18-bit panel
 
-## Compilazione
-Serve la toolchain **Arm GNU Toolchain 16.2.Rel1** (`arm-none-eabi`, con newlib).
-Su macOS: `brew install --cask gcc-arm-embedded`. La formula Homebrew
-`arm-none-eabi-gcc` non include newlib e non basta. Con altre versioni di GCC il
-firmware compila, ma il binario cambia: quella verificata sullo strumento è la 16.2.Rel1.
+## Building
+You need **Arm GNU Toolchain 16.2.Rel1** (`arm-none-eabi`, with newlib).
+On macOS: `brew install --cask gcc-arm-embedded`. The Homebrew formula
+`arm-none-eabi-gcc` does not include newlib and is not enough. Other GCC versions
+build the firmware, but the binary changes: 16.2.Rel1 is the one verified on the instrument.
 
     git clone --recursive https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck.git
     cd NanoVNA-V2Plus4-AntennaCheck
@@ -31,29 +31,29 @@ firmware compila, ma il binario cambia: quella verificata sullo strumento è la 
       EXTRA_CFLAGS="-DSWEEP_POINTS_MAX=201 -DSAVEAREA_MAX=6 -DDISPLAY_ST7796 -DDISPLAY_RGB666" \
       LDSCRIPT=./plus4_app8000.ld SRCLIBDIR=$PWD/libopencm3/lib
 
-Produce `binary.bin`.
+This produces `binary.bin`.
 
-## Caricamento
-1. Spegni lo strumento, tieni premuto **JOG LEFT** e riaccendilo (schermo bianco = bootloader).
-2. Carica il firmware:
+## Flashing
+1. Switch the instrument off, hold **JOG LEFT** and switch it on again (white screen = bootloader).
+2. Load the firmware:
 
        pip install pyserial progress
        python3 bootload_firmware.py -s /dev/cu.usbmodemXXXX -f binary.bin
 
-Per verificare cosa sta girando: `python3 tools/nanovna_diag.py`.
-Per salvare lo schermo in PNG (serve solo pyserial):
-`python3 tools/nanovna_screenshot.py schermo.png`.
+To check what is running: `python3 tools/nanovna_diag.py`.
+To save the screen as PNG (only pyserial needed):
+`python3 tools/nanovna_screenshot.py screen.png`.
 
-**Non usare `gd32f303cc_with_bootloader_plus4.ld` con un programmatore ST-Link**:
-linka a 0x08000000 e sovrascriverebbe bootloader e livello di sistema.
+**Do not use `gd32f303cc_with_bootloader_plus4.ld` with an ST-Link programmer**:
+it links at 0x08000000 and would overwrite the bootloader and the system layer.
 
-## Note tecniche
-Vedi [docs/PLATFORM-NOTES.md](docs/PLATFORM-NOTES.md): mappa della memoria del Plus4,
-interfaccia con il livello di sistema VNA-R, RAM riservata, display.
+## Technical notes
+See [docs/PLATFORM-NOTES.md](docs/PLATFORM-NOTES.md): Plus4 memory map,
+interface with the VNA-R system layer, reserved RAM, display.
 
-## Licenza
-GPL v3 o successiva, come il codice originale (vedi `COPYING`).
-Il README originale del progetto upstream è in `README.upstream.md`.
+## License
+GPL v3 or later, like the original code (see `COPYING`).
+The original README of the upstream project is in `README.upstream.md`.
 
-Crediti: edy555 (NanoVNA originale), OwOComm / gabriel-tenma-white (NanoVNA V2),
-DiSlord, NanoRFE/HCXQS. Idea dell'interfaccia ispirata a NanoVNA-DipStick di HamRadioDude.
+Credits: edy555 (original NanoVNA), OwOComm / gabriel-tenma-white (NanoVNA V2),
+DiSlord, NanoRFE/HCXQS. User interface idea inspired by NanoVNA-DipStick by HamRadioDude.

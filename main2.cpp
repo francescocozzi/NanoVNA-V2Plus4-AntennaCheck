@@ -490,8 +490,8 @@ static void lcd_and_ui_setup() {
 	ili9341_spi_transfer_bulk = [](uint32_t words) {
 		while(lcdInhibit) ;
 #ifdef DISPLAY_RGB666
-		// pannelli Plus4 recenti (tipo ILI9488): via SPI accettano solo 18 bit/pixel.
-		// Converte il buffer RGB565 (byte-swapped) in RGB666, 3 byte per pixel.
+		// recent Plus4 panels (ILI9488-like): over SPI they only accept 18 bits/pixel.
+		// Converts the RGB565 buffer (byte swapped) to RGB666, 3 bytes per pixel.
 		static uint8_t rgb666buf[SPI_BUFFER_SIZE * 3];
 		const uint8_t* src = (const uint8_t*) ili9341_spi_buffer;
 		while(words > 0) {
@@ -501,8 +501,8 @@ static void lcd_and_ui_setup() {
 			for(uint32_t i=0; i<n; i++) {
 				uint32_t v = (uint32_t(src[0]) << 8) | src[1];
 				src += 2;
-				// espansione a 8 bit pieni replicando i bit alti nei bassi
-				// (con 0xF8 il pannello mostra una dominante verde sul bianco)
+				// expand to full 8 bits by replicating the high bits into the low ones
+				// (with 0xF8 the panel shows a green cast on white)
 				uint32_t r5 = v >> 11, g6 = (v >> 5) & 0x3F, b5 = v & 0x1F;
 				*d++ = (r5 << 3) | (r5 >> 2);
 				*d++ = (g6 << 2) | (g6 >> 4);
@@ -553,7 +553,7 @@ static void lcd_and_ui_setup() {
 	lcd_spi_write();
 #ifdef COLOR_BAR_TEST
 	{
-		// 8 barre verticali da 60 px, byte grezzi per pixel (3 byte ciascuno)
+		// 8 vertical bars, 60 px each, raw bytes per pixel (3 bytes each)
 		static const uint8_t bars[8][3] = {
 			{0xFC,0x00,0x00}, {0x00,0xFC,0x00}, {0x00,0x00,0xFC}, {0xFC,0xFC,0xFC},
 			{0xF8,0xFC,0xF8}, {0xFC,0xFC,0x00}, {0x00,0xFC,0xFC}, {0x80,0x80,0x80}};
