@@ -146,11 +146,21 @@ build the firmware, but the binary changes: 16.2.Rel1 is the one verified on the
 This produces `binary.bin`.
 
 ## Flashing
-1. Switch the instrument off, hold **JOG LEFT** and switch it on again (white screen = bootloader).
+Ready-made binaries are on the [Releases](https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck/releases)
+page. This is unofficial firmware: use it at your own risk, and keep the
+firmware file your instrument came with (from its maker) to go back to it the
+same way.
+
+1. Put the instrument in the bootloader (white screen): switch it off, hold
+   **JOG LEFT** and switch it on again; or, with this firmware already running,
+   **Settings &rarr; Firmware update**, pressed twice.
 2. Load the firmware:
 
        pip install pyserial progress
        python3 bootload_firmware.py -s /dev/cu.usbmodemXXXX -f binary.bin
+
+The calibrations saved in the instrument and the touch calibration stay as
+they are.
 
 To check what is running: `python3 tools/nanovna_diag.py`.
 To save the screen as PNG (only pyserial needed):
