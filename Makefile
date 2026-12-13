@@ -89,7 +89,7 @@ gitversion.hpp: .git/HEAD .git/index
 	echo "#define GITURL \"$(GITURL)\"" >> $@
 
 clean:
-	$(Q)$(RM) -rf binary.* *.o *.d $(BOARDNAME)/*.o $(BOARDNAME)/*.d
+	$(Q)$(RM) -rf binary.* *.o *.d $(BOARDNAME)/*.o $(BOARDNAME)/*.d $(MCULIB)/*.o $(MCULIB)/*.d
 
 dist-clean: clean
 	make -C $(OPENCM3_DIR) clean
