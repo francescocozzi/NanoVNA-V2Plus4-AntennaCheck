@@ -31,6 +31,7 @@
 #include "calwiz.hpp"
 #include "tune.hpp"
 #include "scan.hpp"
+#include "chart.hpp"
 #include "screen.hpp"
 
 using UIHW::UIEvent;
@@ -380,9 +381,9 @@ static void list_process(UIEvent evt) {
 }
 
 // ---- main menu -----------------------------------------------------------------
-enum { M_ANTENNA, M_SCAN, M_TUNE, M_CALIBRATE, M_SETTINGS, M_COUNT };
+enum { M_ANTENNA, M_SCAN, M_TUNE, M_CHART, M_CALIBRATE, M_SETTINGS, M_COUNT };
 static const char *const menu_labels[M_COUNT] = {
-  "Antenna Check", "Multi-band Scan", "Tune Mode", "Calibrate", "Settings",
+  "Antenna Check", "Multi-band Scan", "Tune Mode", "Charts", "Calibrate", "Settings",
 };
 
 static void menu_value(int i, char *buf, int len) {
@@ -401,6 +402,9 @@ static void menu_value(int i, char *buf, int len) {
     chsnprintf(buf, len, "%s MHz", m);
     break;
   }
+  case M_CHART:
+    chsnprintf(buf, len, "%s, %s", chart_name(), antenna_band_name());
+    break;
   case M_CALIBRATE:
     chsnprintf(buf, len, "OPEN SHORT LOAD");
     break;
@@ -412,6 +416,7 @@ static void menu_open(int i) {
   case M_ANTENNA:   app_open(PAGE_ANTENNA); break;
   case M_SCAN:      app_open(PAGE_SCAN); break;
   case M_TUNE:      app_open(PAGE_TUNE); break;
+  case M_CHART:     app_open(PAGE_CHART); break;
   case M_CALIBRATE: ui_open_calwiz(false); break;
   case M_SETTINGS:  app_open(PAGE_SETTINGS); break;
   }
@@ -485,6 +490,7 @@ void app_open(int p)
   case PAGE_CALWIZ:   calwiz_enter(false); break;
   case PAGE_TUNE:     tune_enter(); break;
   case PAGE_SCAN:     scan_enter(); break;
+  case PAGE_CHART:    chart_enter(); break;
   case PAGE_SETTINGS: list_show(&settings_menu); break;
   default:            page = PAGE_MENU; list_show(&main_menu); break;
   }
@@ -501,6 +507,7 @@ void app_on_sweep(void)
   if (page == PAGE_ANTENNA) antenna_on_sweep();
   else if (page == PAGE_TUNE) tune_on_sweep();
   else if (page == PAGE_SCAN) scan_on_sweep();
+  else if (page == PAGE_CHART) chart_on_sweep();
 }
 
 void ui_process(UIEvent evt)
@@ -528,6 +535,7 @@ void ui_process(UIEvent evt)
   case PAGE_CALWIZ:  calwiz_process(evt); break;
   case PAGE_TUNE:    tune_process(evt); break;
   case PAGE_SCAN:    scan_process(evt); break;
+  case PAGE_CHART:   chart_process(evt); break;
   default:           list_process(evt); break;
   }
 }

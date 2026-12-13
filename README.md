@@ -45,12 +45,21 @@ trimming a whip. The bar keeps the best SWR seen.</td>
 </tr>
 <tr>
 <td><img src="docs/images/multi-band-scan.png" width="400" alt="Multi-band Scan"></td>
-<td></td>
+<td><img src="docs/images/chart-swr.png" width="400" alt="SWR chart"></td>
 </tr>
 <tr>
 <td><b>Multi-band Scan</b> of the VHF/UHF group with the same whip: the best
 SWR in each band and where; an arrow marks a minimum on the band edge.</td>
-<td></td>
+<td><b>SWR chart</b> of 70 cm: the band shaded, the 2:1 line, the marker
+with frequency, SWR, Z and return loss on the left.</td>
+</tr>
+<tr>
+<td><img src="docs/images/chart-smith.png" width="400" alt="Smith chart"></td>
+<td><img src="docs/images/chart-rx.png" width="400" alt="R + jX chart"></td>
+</tr>
+<tr>
+<td><b>Smith chart</b> with the 2:1 circle in green.</td>
+<td><b>R + jX chart</b>: R in yellow, X in blue; the scale adapts.</td>
 </tr>
 </table>
 
@@ -67,6 +76,9 @@ programs such as NanoVNA-QT still work.
 - **Multi-band Scan**: main menu &rarr; Multi-band Scan. It scans every band of
   the group on its own; GROUP switches HF / VHF/UHF, SCAN starts again, OPEN
   (or a second tap on a row) opens that band in Antenna Check.
+- **Charts**: main menu &rarr; Charts. SWR, Smith and R + jX over the band
+  plus half its width on each side. The jog or a tap moves the marker, CHART
+  (or a jog press) switches chart, the band is shared with Antenna Check.
 - **Tune Mode**: main menu &rarr; Tune Mode. `-` / `+` or the jog change the
   frequency, STEP (or a jog press) the step, a tap on the bar clears the best
   SWR. It starts on the Antenna Check target.
@@ -89,7 +101,7 @@ programs such as NanoVNA-QT still work.
 - [x] Main menu in the style of NanoVNA-DipStick, classic screens removed
 - [x] Tune Mode (one frequency live: SWR, R+jX, |Z|, phase, return loss, Q, series L or C, SWR meter)
 - [x] Multi-band Scan (best SWR and where in every band of a group, HF or VHF/UHF)
-- [ ] SWR, Smith and R+jX charts
+- [x] SWR, Smith and R+jX charts with a marker
 - [ ] Cable Check and Coax Test
 
 ## Building

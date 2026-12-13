@@ -14,6 +14,7 @@ enum {
   PAGE_SETTINGS,
   PAGE_TUNE,
   PAGE_SCAN,
+  PAGE_CHART,
 };
 
 // First page after power-on.

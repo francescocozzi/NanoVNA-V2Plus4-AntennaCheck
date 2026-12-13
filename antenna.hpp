@@ -26,6 +26,7 @@ const char *antenna_band_name(void);
 int64_t antenna_target(void);
 // The band (index into ham_bands[]) the next antenna_enter() opens.
 void antenna_select(int band);
+int  antenna_band(void);
 // Touch and jog events while the screen is shown.
 void antenna_process(UIHW::UIEvent evt);
 

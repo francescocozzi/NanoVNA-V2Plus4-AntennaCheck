@@ -386,6 +386,8 @@ int64_t antenna_target(void) {
 
 static bool ac_force;
 
+int antenna_band(void) { return ac_band; }
+
 void antenna_select(int band) {
   ac_band = band;
   ac_force = true;
