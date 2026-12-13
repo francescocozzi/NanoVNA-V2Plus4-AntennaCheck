@@ -18,6 +18,7 @@ OBJS += $(BOARDNAME)/board.o \
     scan.o \
     chart.o \
     cable.o \
+    keypad.o \
     Font5x7.o \
     Font7x13b.o \
     command_parser.o \

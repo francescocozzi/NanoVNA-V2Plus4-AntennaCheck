@@ -14,6 +14,7 @@ const char *cable_coax_name(void);
 
 // Coax Test: Z0 from open and short, velocity factor from your length.
 void        coax_enter(void);
+void        coax_resume(void);      // after the number pad
 void        coax_on_sweep(void);
 void        coax_process(UIHW::UIEvent evt);
 // Settings kept across power-off (app.cpp).

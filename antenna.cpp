@@ -27,6 +27,7 @@
 #include "ui.hpp"
 #include "antenna.hpp"
 #include "screen.hpp"
+#include "keypad.hpp"
 #include "calwiz.hpp"
 #include <mculib/printf.hpp>
 
@@ -400,6 +401,18 @@ void antenna_enter(void) {
   select_band(b);
 }
 
+void antenna_resume(void) {
+  draw_frame();
+  draw_bar();
+  draw_values();
+}
+
+static void target_typed(int64_t f) {
+  int n = points();
+  int64_t f0 = f_at(0), f1 = f_at(n - 1);
+  ac_target = f < f0 ? f0 : f > f1 ? f1 : f;
+}
+
 void antenna_on_sweep(void) {
   if (ac_skip) { ac_skip--; return; }
   ac_valid = true;
@@ -442,6 +455,12 @@ void antenna_process(UIEvent evt) {
       case 2: move_target(((int64_t)ham_bands[ac_band].start + ham_bands[ac_band].stop) / 2); break;
       default: ui_fullscreen_exit(); break;
       }
+      return;
+    }
+    // a tap on the TARGET row: type the target
+    if (x < PANEL_W && y >= ROW_Y0 + 4 * ROW_H - 6 && y < ROW_Y0 + 5 * ROW_H) {
+      int n = points();
+      keypad_open("TARGET FREQUENCY", "MHz", 6, f_at(0), f_at(n - 1), ac_target, target_typed);
       return;
     }
     if (x >= CHART_X && x < CHART_X + CHART_W && y >= CHART_Y && y < CHART_Y + CHART_H) {

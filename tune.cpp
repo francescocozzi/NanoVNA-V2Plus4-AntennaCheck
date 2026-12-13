@@ -27,6 +27,7 @@
 #include "tune.hpp"
 #include "antenna.hpp"
 #include "screen.hpp"
+#include "keypad.hpp"
 #include <mculib/printf.hpp>
 
 using UIHW::UIEvent;
@@ -141,6 +142,8 @@ static void draw_frame(void) {
   scr_bar("TUNE MODE");
   scr_cal_label(LCD_WIDTH - 8);
   scr_text("FREQUENCY", X0, FREQ_Y - 14, SCR_DIM, SCR_BG);
+  scr_text("tap the frequency to type it", LCD_WIDTH - 8 -
+           scr_text_width("tap the frequency to type it", 1), FREQ_Y - 14, SCR_DIM, SCR_BG);
   scr_text("SWR", X0, SWR_Y - 14, SCR_DIM, SCR_BG);
   for (int i = 0; i < ROWS; i++)
     scr_text(row_labels[i], COL_X, ROW_Y0 + i * ROW_H, SCR_DIM, SCR_BG);
@@ -260,6 +263,8 @@ static void next_step(void) {
   draw_freq();
 }
 
+static void tune_typed(int64_t f) { tn_freq = f; }   // tune_enter() sets it
+
 void tune_process(UIEvent evt) {
   if (evt.isLeverLongPress()) { ui_fullscreen_exit(); return; }
   if (evt.isLeverClick())     { next_step(); return; }
@@ -273,6 +278,10 @@ void tune_process(UIEvent evt) {
   case 2: next_step(); break;
   case 3: ui_fullscreen_exit(); break;
   default:
+    if (y >= FREQ_Y - 14 && y < FREQ_Y + 3 * FONT_GET_HEIGHT + 4) {
+      keypad_open("TUNE FREQUENCY", "MHz", 6, FREQUENCY_MIN, FREQUENCY_MAX, tn_freq, tune_typed);
+      break;
+    }
     // a tap on the meter clears the best SWR seen
     if (y >= METER_Y - 20 && y < METER_Y + METER_H + 20) {
       tn_best = 99.f;

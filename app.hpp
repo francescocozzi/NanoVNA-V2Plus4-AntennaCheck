@@ -17,6 +17,7 @@ enum {
   PAGE_CHART,
   PAGE_CABLE,
   PAGE_COAX,
+  PAGE_KEYPAD,
 };
 
 // First page after power-on.

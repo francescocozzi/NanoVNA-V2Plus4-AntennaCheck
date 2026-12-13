@@ -19,6 +19,8 @@ extern const int ham_bands_count;
 
 // Entered from the menu: draws the screen and sets the sweep.
 void antenna_enter(void);
+// Drawn again after the number pad, keeping band and target.
+void antenna_resume(void);
 // Called by the main loop when a full sweep has completed.
 void antenna_on_sweep(void);
 // Name of the band Antenna Check shows ("40m"), and its target in Hz.

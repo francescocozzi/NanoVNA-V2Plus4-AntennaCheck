@@ -33,6 +33,7 @@
 #include "scan.hpp"
 #include "chart.hpp"
 #include "cable.hpp"
+#include "keypad.hpp"
 #include "screen.hpp"
 
 using UIHW::UIEvent;
@@ -281,6 +282,21 @@ bool ui_antenna_active(void)       { return page == PAGE_ANTENNA; }
 static void settings_store(void);
 void ui_fullscreen_exit(void)      { settings_store(); app_open(PAGE_MENU); }
 void ui_open_page_antenna(void)    { app_open(PAGE_ANTENNA); }
+
+// The number pad is drawn over a page; when it closes the page is drawn
+// again with its state kept (Antenna Check and Coax Test would reset it
+// if entered anew).
+static int8_t kp_return = PAGE_MENU;
+void ui_keypad_shown(void) { kp_return = page; page = PAGE_KEYPAD; }
+void ui_keypad_closed(void)
+{
+  page = kp_return;
+  switch (page) {
+  case PAGE_ANTENNA: antenna_resume(); break;
+  case PAGE_COAX:    coax_resume(); break;
+  default:           app_open(page); break;
+  }
+}
 
 void ui_open_calwiz(bool to_antenna)
 {
@@ -602,6 +618,7 @@ void ui_process(UIEvent evt)
   case PAGE_CHART:   chart_process(evt); break;
   case PAGE_CABLE:   cable_process(evt); break;
   case PAGE_COAX:    coax_process(evt); break;
+  case PAGE_KEYPAD:  keypad_process(evt); break;
   default:           list_process(evt); break;
   }
 }

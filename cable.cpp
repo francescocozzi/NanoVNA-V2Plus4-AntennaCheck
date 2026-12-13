@@ -33,6 +33,7 @@
 #include "antenna.hpp"
 #include "calwiz.hpp"
 #include "screen.hpp"
+#include "keypad.hpp"
 #include <mculib/printf.hpp>
 
 using UIHW::UIEvent;
@@ -444,7 +445,7 @@ static void ct_draw_body(void) {
     scr_text(run ? "Measuring, keep it still..." : "Then press MEASURE.",
              X0, BIG_Y + 70, run ? SCR_ACCENT : SCR_TEXT, SCR_BG);
     ct_draw_len_row(1);
-    scr_text("Jog: your length (for the VF). Press: step.", X0, ROW_Y0 + 2 * ROW_H + 4, SCR_DIM, SCR_BG);
+    scr_text("Your length, for the VF: tap its row to type it, or jog.", X0, ROW_Y0 + 2 * ROW_H + 4, SCR_DIM, SCR_BG);
     return;
   }
   scr_text("IMPEDANCE (Z0)", X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
@@ -500,6 +501,13 @@ static void ct_set_state(uint8_t s) {
   ct_draw_body();
   ct_keys();
 }
+
+void coax_resume(void) {
+  if (ct_state == CT_RESULT) ct_compute_vf();
+  ct_draw_all();
+}
+
+static void len_typed(int64_t cm) { ct_len_cm = (int32_t)cm; }
 
 void coax_enter(void) {
   ui_set_sweep_range(LEN_LO, LEN_HI);
@@ -605,6 +613,12 @@ void coax_process(UIEvent evt) {
   if (!evt.isTouchPress()) return;
   int x, y;
   if (!touch_position(&x, &y)) return;
+  // a tap on the LENGTH (YOURS) row: type it (not while measuring)
+  if (scr_key_at(x, y) < 0 && y >= ROW_Y0 + ROW_H && y < ROW_Y0 + 2 * ROW_H &&
+      ct_state != CT_OPEN_RUN && ct_state != CT_SHORT_RUN) {
+    keypad_open("YOUR CABLE LENGTH", "m", 2, 1, 65535, ct_len_cm, len_typed);
+    return;
+  }
   switch (scr_key_at(x, y)) {
   case 0:
     if (ct_state == CT_RESULT && ct_vf > 0) {

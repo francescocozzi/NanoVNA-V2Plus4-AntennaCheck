@@ -63,11 +63,11 @@ with frequency, SWR, Z and return loss on the left.</td>
 </tr>
 <tr>
 <td><img src="docs/images/cable-check.png" width="400" alt="Cable Check"></td>
-<td></td>
+<td><img src="docs/images/keypad.png" width="400" alt="Number pad"></td>
 </tr>
 <tr>
 <td><b>Cable Check</b> on a 16 cm RG-178 pigtail, far end open.</td>
-<td></td>
+<td><b>Number pad</b>, here for Tune Mode's frequency.</td>
 </tr>
 </table>
 
@@ -96,6 +96,9 @@ programs such as NanoVNA-QT still work.
   MEASURE. Z0 = sqrt(Zopen x Zshort) needs neither length nor VF, but the
   cable must be at least about 30 cm. Set your length with the jog for the VF;
   USE VF makes it Cable Check's Custom coax.
+- **Number pad**: tap the frequency in Tune Mode, the TARGET row in Antenna
+  Check or the length row in Coax Test. OK (or a jog press) takes the value if
+  it is within the limits shown; CANCEL (or a long press) keeps the old one.
 - **Remembered at power-off**: the band, the chart, the scan group, the coax
   type and Custom VF, the Coax Test length, Tune Mode's frequency and step.
   They are written to flash when you get back to the main menu, and only if
@@ -124,6 +127,7 @@ programs such as NanoVNA-QT still work.
 - [x] Multi-band Scan (best SWR and where in every band of a group, HF or VHF/UHF)
 - [x] SWR, Smith and R+jX charts with a marker
 - [x] Cable Check (length, far end, loss per band) and Coax Test (Z0, velocity factor)
+- [x] Number pad: Tune Mode frequency, Antenna Check target, Coax Test length
 - [x] Settings kept across power-off: band, chart, scan group, coax type and Custom VF, Coax Test length, Tune Mode frequency and step
 
 ## Building
