@@ -11,3 +11,6 @@ void        chart_enter(void);
 void        chart_on_sweep(void);
 void        chart_process(UIHW::UIEvent evt);
 const char *chart_name(void);       // "SWR", "Smith", "R + jX"
+// Settings kept across power-off (app.cpp).
+int  chart_type(void);
+void chart_set_type(int t);

@@ -64,6 +64,8 @@ static int8_t  sc_current = -1;   // row being measured, -1 when idle
 static uint8_t sc_skip;
 
 const char *scan_group_name(void) { return groups[sc_group].name; }
+int  scan_group(void) { return sc_group; }
+void scan_set_group(int g) { if (g >= 0 && g < GROUPS) sc_group = g; }
 
 static const ham_band_t *band_of_row(int r) { return &ham_bands[groups[sc_group].first + r]; }
 static int rows(void) { return groups[sc_group].count; }

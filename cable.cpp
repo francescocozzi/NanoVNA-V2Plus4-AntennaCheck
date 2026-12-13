@@ -61,6 +61,10 @@ static coax_t coaxes[] = {
 static int8_t cc_coax;
 
 const char *cable_coax_name(void) { return coaxes[cc_coax].name; }
+int  cable_coax(void) { return cc_coax; }
+void cable_set_coax(int c) { if (c >= 0 && c < COAXES) cc_coax = c; }
+int  cable_custom_vf(void) { return coaxes[CUSTOM].vf; }
+void cable_set_custom_vf(int v) { if (v >= 300 && v <= 1000) coaxes[CUSTOM].vf = v; }
 static float vf(void) { return coaxes[cc_coax].vf / 1000.f; }
 
 // ---- analysis of the current sweep --------------------------------------------
@@ -398,6 +402,9 @@ static const int32_t ct_steps[] = { 1, 10, 100, 1000 };
 static const char *const ct_step_names[] = { "0.01 m", "0.1 m", "1 m", "10 m" };
 static float   ct_vf;
 
+int  coax_length_cm(void) { return ct_len_cm; }
+void coax_set_length_cm(int cm) { if (cm >= 0 && cm <= 65535) ct_len_cm = cm; }
+
 static float ct_delay(void) {
   // both sweeps see the same line: average them when both read cleanly
   bool o = ct_open_line.valid && !ct_open_line.aliased;
@@ -579,7 +586,7 @@ void coax_on_sweep(void) {
 static void ct_change_len(int dir) {
   ct_len_cm += dir * ct_steps[ct_step];
   if (ct_len_cm < 0) ct_len_cm = 0;
-  if (ct_len_cm > 100000) ct_len_cm = 100000;
+  if (ct_len_cm > 65535) ct_len_cm = 65535;     // what the configuration keeps
   if (ct_state == CT_RESULT) {
     ct_compute_vf();
     ct_draw_body();
@@ -606,7 +613,7 @@ void coax_process(UIEvent evt) {
       if (v > 1000) v = 1000;
       coaxes[CUSTOM].vf = (uint16_t)v;
       cc_coax = CUSTOM;
-      scr_text("Saved as Custom in Cable Check (until power-off).", X0,
+      scr_text("Saved as Custom in Cable Check.", X0,
                ROW_Y0 + 5 * ROW_H + 6, SCR_GOOD, SCR_BG);
     } else if (ct_state == CT_SHORT) {
       ct_set_state(CT_OPEN);

@@ -233,19 +233,23 @@ struct alignas(4) properties_t {
 };
 
 
+// Saved in flash. The fields after magic took the place of the classic UI's
+// colours with the same sizes, so a configuration saved by an older build
+// still passes its checksum: app_settings[0] tells whether they hold settings
+// (APP_SETTINGS_MAGIC) or old colours (then app.cpp uses the defaults).
 typedef struct {
   uint32_t magic;
-  uint16_t dac_value; // unused
-  uint16_t grid_color;
-  uint16_t menu_normal_color;
-  uint16_t menu_active_color;
-  uint16_t trace_color[TRACES_MAX];
+  uint16_t app_len_cm;        // Coax Test length, cm (was dac_value, unused)
+  uint16_t app_tune_step;     // Tune Mode step index (was grid_color)
+  uint16_t app_spare[2];      // (were the menu colours)
+  uint16_t app_settings[4];   // magic, band | chart << 8, coax | scan group << 8, custom VF x 1000
   int16_t touch_cal[4];
   int8_t default_loadcal;
-  uint32_t harmonic_freq_threshold; // unused
+  uint32_t app_tune_freq;     // Tune Mode frequency, 100 Hz units (was unused)
   int8_t ui_options;
   uint32_t checksum;
 } config_t;
+#define APP_SETTINGS_MAGIC 0xD1B5
 
 struct uistat_t {
   int8_t digit; /* 0~5 */

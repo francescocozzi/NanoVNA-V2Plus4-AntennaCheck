@@ -59,6 +59,8 @@ static uint8_t ch_skip;
 static bool    ch_valid;
 
 const char *chart_name(void) { return ch_names[ch_type]; }
+int  chart_type(void) { return ch_type; }
+void chart_set_type(int t) { if (t >= 0 && t < CH_COUNT) ch_type = t; }
 
 static int points(void) { return sweep_points; }
 

@@ -278,7 +278,8 @@ void ui_cal_collected(void)
 }
 
 bool ui_antenna_active(void)       { return page == PAGE_ANTENNA; }
-void ui_fullscreen_exit(void)      { app_open(PAGE_MENU); }
+static void settings_store(void);
+void ui_fullscreen_exit(void)      { settings_store(); app_open(PAGE_MENU); }
 void ui_open_page_antenna(void)    { app_open(PAGE_ANTENNA); }
 
 void ui_open_calwiz(bool to_antenna)
@@ -515,8 +516,49 @@ void app_open(int p)
   }
 }
 
+// ---- settings kept across power-off --------------------------------------
+// Packed into config fields the classic UI used to have (see common.hpp) and
+// written to flash only when back at the main menu, and only if changed, to
+// spare the flash.
+static void settings_load(void)
+{
+  const uint16_t *s = config.app_settings;
+  if (s[0] != APP_SETTINGS_MAGIC) return;      // never saved: defaults
+  int band = s[1] & 0xff;
+  if (band < ham_bands_count) antenna_select(band);
+  chart_set_type(s[1] >> 8);
+  cable_set_coax(s[2] & 0xff);
+  scan_set_group(s[2] >> 8);
+  cable_set_custom_vf(s[3]);
+  coax_set_length_cm(config.app_len_cm);
+  tune_restore((int64_t)config.app_tune_freq * 100, config.app_tune_step);
+}
+
+static void settings_store(void)
+{
+  uint16_t s[4] = {
+    APP_SETTINGS_MAGIC,
+    (uint16_t)(antenna_band() | chart_type() << 8),
+    (uint16_t)(cable_coax() | scan_group() << 8),
+    (uint16_t)cable_custom_vf(),
+  };
+  uint16_t len = (uint16_t)coax_length_cm();
+  uint16_t step = (uint16_t)tune_step();
+  uint32_t freq = (uint32_t)(tune_frequency() / 100);
+  bool same = len == config.app_len_cm && step == config.app_tune_step &&
+              freq == config.app_tune_freq;
+  for (int i = 0; i < 4; i++) same = same && s[i] == config.app_settings[i];
+  if (same) return;
+  for (int i = 0; i < 4; i++) config.app_settings[i] = s[i];
+  config.app_len_cm = len;
+  config.app_tune_step = step;
+  config.app_tune_freq = freq;
+  UIActions::config_save();
+}
+
 void app_start(void)
 {
+  settings_load();
   app_open(PAGE_MENU);
 }
 

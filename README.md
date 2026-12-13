@@ -91,11 +91,15 @@ programs such as NanoVNA-QT still work.
   length comes from the delay (2-52 MHz sweep, 2-12 MHz for cables over about
   100 m) and the velocity factor of the coax chosen with COAX, so it is only as
   good as that VF. TABLE measures the one-way loss on every band; on short
-  cables the loss is too small to read. The coax choice is kept until power-off.
+  cables the loss is too small to read.
 - **Coax Test**: main menu &rarr; Coax Test. Far end open, MEASURE; shorted,
   MEASURE. Z0 = sqrt(Zopen x Zshort) needs neither length nor VF, but the
   cable must be at least about 30 cm. Set your length with the jog for the VF;
   USE VF makes it Cable Check's Custom coax.
+- **Remembered at power-off**: the band, the chart, the scan group, the coax
+  type and Custom VF, the Coax Test length, Tune Mode's frequency and step.
+  They are written to flash when you get back to the main menu, and only if
+  something changed.
 - **Tune Mode**: main menu &rarr; Tune Mode. `-` / `+` or the jog change the
   frequency, STEP (or a jog press) the step, a tap on the bar clears the best
   SWR. It starts on the Antenna Check target.
@@ -120,6 +124,7 @@ programs such as NanoVNA-QT still work.
 - [x] Multi-band Scan (best SWR and where in every band of a group, HF or VHF/UHF)
 - [x] SWR, Smith and R+jX charts with a marker
 - [x] Cable Check (length, far end, loss per band) and Coax Test (Z0, velocity factor)
+- [x] Settings kept across power-off: band, chart, scan group, coax type and Custom VF, Coax Test length, Tune Mode frequency and step
 
 ## Building
 You need **Arm GNU Toolchain 16.2.Rel1** (`arm-none-eabi`, with newlib).

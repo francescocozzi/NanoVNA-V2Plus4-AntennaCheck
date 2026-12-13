@@ -16,3 +16,10 @@ const char *cable_coax_name(void);
 void        coax_enter(void);
 void        coax_on_sweep(void);
 void        coax_process(UIHW::UIEvent evt);
+// Settings kept across power-off (app.cpp).
+int  cable_coax(void);
+void cable_set_coax(int c);
+int  cable_custom_vf(void);       // x 1000
+void cable_set_custom_vf(int v);
+int  coax_length_cm(void);
+void coax_set_length_cm(int cm);

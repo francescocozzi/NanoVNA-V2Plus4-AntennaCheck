@@ -62,6 +62,12 @@ static const char *const row_labels[] = {
 #define ROWS (int)(sizeof(row_labels) / sizeof(row_labels[0]))
 
 int64_t tune_frequency(void) { return tn_freq; }
+int     tune_step(void)      { return tn_step; }
+
+void tune_restore(int64_t freq, int step) {
+  if (freq >= FREQUENCY_MIN && freq <= FREQUENCY_MAX) tn_freq = freq;
+  if (step >= 0 && step < TN_STEPS) tn_step = step;
+}
 
 // ---- drawing -------------------------------------------------------------
 static void draw_freq(void) {

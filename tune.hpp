@@ -11,3 +11,6 @@ void    tune_enter(void);
 void    tune_on_sweep(void);
 void    tune_process(UIHW::UIEvent evt);
 int64_t tune_frequency(void);       // 0 until Tune Mode has been opened
+// Settings kept across power-off (app.cpp).
+int  tune_step(void);
+void tune_restore(int64_t freq, int step);
