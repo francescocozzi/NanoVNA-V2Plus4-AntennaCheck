@@ -1,0 +1,511 @@
+/*
+ * Page manager and main menu of the NanoVNA V2 Plus4 Antenna Check firmware.
+ * Copyright (C) 2026 Francesco Cozzi IZ7KHR
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version. See COPYING.
+ *
+ * It replaces the classic NanoVNA user interface (ui.cpp and plot.cpp of
+ * the upstream firmware): every screen is one of our full-screen pages,
+ * starting from a main menu in the style of NanoVNA-DipStick. The touch
+ * calibration, version and message screens are adapted from ui.cpp
+ * (Copyright (c) 2014-2015, TT@Zeta and the NanoVNA V2 authors, GPL v3).
+ */
+#include <string.h>
+#include "common.hpp"
+#include "main.hpp"
+#include "flash.hpp"
+#include "globals.hpp"
+#include "ili9341.hpp"
+#include "Font.h"
+#include "plot.hpp"
+#include "ui.hpp"
+#include "board.hpp"
+#include <mculib/message_log.hpp>
+#include <mculib/printf.hpp>
+#include "gitversion.hpp"
+#include "app.hpp"
+#include "antenna.hpp"
+#include "calwiz.hpp"
+#include "screen.hpp"
+
+using UIHW::UIEvent;
+using UIHW::UIEventButtons;
+using UIHW::UIEventTypes;
+
+static int8_t page = PAGE_MENU;
+static bool   usb_mode;
+
+// ---- synchronous event polling (touch calibration, info screens) -----------
+static bool    uiEventsEnabled = true;
+static UIEvent lastUIEvent = {};
+
+void uiEnableProcessing(void)  { uiEventsEnabled = true; }
+void uiDisableProcessing(void) { uiEventsEnabled = false; }
+
+static UIEvent uiWaitEvent() {
+  while (lastUIEvent.type == UIEventTypes::None)
+    UIActions::application_doSingleEvent();
+  UIEvent ret = lastUIEvent;
+  lastUIEvent = {};
+  return ret;
+}
+
+static void wait_touch_or_click(void) {
+  while (true) {
+    UIEvent evt = uiWaitEvent();
+    if (evt.isTouchPress() || evt.isLeverClick())
+      break;
+  }
+}
+
+// ---- touch -----------------------------------------------------------------
+bool touch_position(int *x, int *y)
+{
+  uint16_t touchX, touchY;
+  if (!UIHW::touchPosition(touchX, touchY))
+    return false;
+  *x = (int(touchX) - config.touch_cal[0]) * 16 / config.touch_cal[2];
+  *y = (int(touchY) - config.touch_cal[1]) * 16 / config.touch_cal[3];
+  if (config.ui_options & UI_OPTIONS_FLIP) {
+    *x = LCD_WIDTH  - *x;
+    *y = LCD_HEIGHT - *y;
+  }
+  return true;
+}
+
+static void touch_corner(bool lower_right, uint16_t *tx, uint16_t *ty) {
+  ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
+  scr_bar("TOUCH CALIBRATION");
+  const char *msg = lower_right ? "Touch the corner at the LOWER RIGHT"
+                                : "Touch the corner at the UPPER LEFT";
+  scr_text(msg, (LCD_WIDTH - scr_text_width(msg, 1)) / 2, LCD_HEIGHT / 2, SCR_TEXT, SCR_BG);
+  if (lower_right) {
+    ili9341_fill(LCD_WIDTH - 3, LCD_HEIGHT - 32, 3, 32, SCR_ACCENT);
+    ili9341_fill(LCD_WIDTH - 32, LCD_HEIGHT - 3, 32, 3, SCR_ACCENT);
+  } else {
+    ili9341_fill(0, 0, 3, 32, SCR_ACCENT);
+    ili9341_fill(0, 0, 32, 3, SCR_ACCENT);
+  }
+  UIEvent evt;
+  do {
+    evt = uiWaitEvent();
+    if (evt.isTouchPress())
+      UIHW::touchPosition(*tx, *ty);
+  } while (!evt.isTouchRelease());
+}
+
+void touch_cal_exec(void)
+{
+  uint16_t x1 = 0, x2 = 0, y1 = 0, y2 = 0, t;
+  uiDisableProcessing();
+  touch_corner(false, &x1, &y1);
+  touch_corner(true, &x2, &y2);
+  // the raw coordinates do not follow the flip: swap them back
+  if (config.ui_options & UI_OPTIONS_FLIP) {
+    t = x1; x1 = x2; x2 = t;
+    t = y1; y1 = y2; y2 = t;
+  }
+  config.touch_cal[0] = x1;
+  config.touch_cal[1] = y1;
+  config.touch_cal[2] = (x2 - x1) * 16 / LCD_WIDTH;
+  config.touch_cal[3] = (y2 - y1) * 16 / LCD_HEIGHT;
+  UIActions::printTouchCal();
+  uiEnableProcessing();
+}
+
+// ---- info screens ------------------------------------------------------------
+static void info_screen(const char *title) {
+  ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
+  scr_bar(title);
+  ili9341_set_foreground(SCR_TEXT);
+  ili9341_set_background(SCR_BG);
+}
+
+static void show_version(void)
+{
+  uiDisableProcessing();
+  info_screen("ABOUT");
+  int x = 8, y = SCR_BAR_H + 8;
+  uint32_t *deviceID = (uint32_t *)0x1FFFF7E8;
+  char buf[64];
+  scr_text_scaled("Antenna Check", x, y, 2, SCR_ACCENT, SCR_BG);
+  y += 2 * FONT_GET_HEIGHT + 8;
+  static const char *const lines[] = {
+    "Firmware for the NanoVNA V2 Plus4 by IZ7KHR, GPL v3.",
+    "https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck",
+    "Based on the NanoVNA V2 firmware: edy555 et al., OwOComm.",
+    "Screens inspired by NanoVNA-DipStick (HamRadioDude).",
+    "",
+    "Version: " GITVERSION,
+    "Build time: " __DATE__ " " __TIME__,
+    "Board: " BOARD_NAME,
+  };
+  for (unsigned i = 0; i < sizeof(lines) / sizeof(lines[0]); i++, y += FONT_STR_HEIGHT + 5)
+    ili9341_drawstring(lines[i], x, y);
+  chsnprintf(buf, sizeof(buf), "SN: %08x-%08x-%08x", deviceID[0], deviceID[1], deviceID[2]);
+  ili9341_drawstring(buf, x, y);
+  scr_text("Touch the screen or press the jog to go back.", x, SCR_KEY_Y + 8, SCR_DIM, SCR_BG);
+  wait_touch_or_click();
+  uiEnableProcessing();
+}
+
+void show_dmesg(void)
+{
+  uiDisableProcessing();
+  info_screen("MESSAGES");
+  const int maxLines = 22;
+  const char *msg = dmesg();
+  const char *end = msg + strlen(msg);
+  // keep only the last maxLines lines
+  const char *pos = end - 1;
+  const char *lines[maxLines];
+  int next = maxLines - 1;
+  while (pos >= msg && pos < end) {
+    if (*pos == '\n') {
+      lines[next--] = pos + 1;
+      if (next < 0) break;
+    }
+    pos--;
+  }
+  if (next >= 0) lines[next--] = msg;
+  int y = SCR_BAR_H + 4;
+  for (int i = next + 1; i < maxLines; i++) {
+    int len = (i < maxLines - 1) ? (lines[i + 1] - lines[i]) : (end - lines[i]);
+    if (len > 0) len--;
+    ili9341_drawstring(lines[i], len, 8, y);
+    y += 13;
+  }
+  wait_touch_or_click();
+  uiEnableProcessing();
+}
+
+void show_message(const char *title, const char *message, int fg, int bg)
+{
+  (void)fg; (void)bg;
+  info_screen(title);
+  ili9341_drawstring(message, 8, SCR_BAR_H + 12);
+}
+
+void ui_enter_bootload(void)
+{
+  uiDisableProcessing();
+  info_screen("FIRMWARE UPDATE");
+  ili9341_drawstring("Device Firmware Update (DFU) mode.", 8, SCR_BAR_H + 12);
+  ili9341_drawstring("Load the new firmware with bootload_firmware.py.", 8, SCR_BAR_H + 30);
+  ili9341_drawstring("To leave, switch the instrument off and on again.", 8, SCR_BAR_H + 48);
+  UIActions::enterBootload();
+}
+
+void ui_mode_usb(void)
+{
+  usb_mode = true;
+  info_screen("USB MODE");
+  scr_text_scaled("USB MODE", 8, 80, 4, SCR_ACCENT, SCR_BG);
+  ili9341_drawstring("A program on the PC is controlling the instrument.", 8, 150);
+  ili9341_drawstring("Hold the jog pressed to reconnect USB.", 8, 168);
+}
+
+void ui_mode_normal(void)
+{
+  usb_mode = false;
+  app_open(page);
+}
+
+// ---- actions used by the pages (only this file calls into main2.cpp) ------
+void ui_set_sweep_range(int64_t start, int64_t stop)
+{
+  // never leave START above STOP in between
+  if (start > UIActions::get_sweep_frequency(ST_STOP)) {
+    UIActions::set_sweep_frequency(ST_STOP, stop);
+    UIActions::set_sweep_frequency(ST_START, start);
+  } else {
+    UIActions::set_sweep_frequency(ST_START, start);
+    UIActions::set_sweep_frequency(ST_STOP, stop);
+  }
+}
+
+int64_t ui_frequency_at(int index) { return UIActions::frequencyAt(index); }
+int64_t ui_get_sweep(int type)     { return UIActions::get_sweep_frequency(type); }
+int  ui_sweep_points(void)         { return sweep_points; }
+void ui_cal_reset(void)            { UIActions::cal_reset(); }
+void ui_cal_done(void)             { UIActions::cal_done(); }
+int  ui_caldata_save(int slot)     { return UIActions::caldata_save(slot); }
+
+void ui_cal_collect(int type)
+{
+  UIActions::enable_refresh(true);   // a paused sweep would never finish collecting
+  UIActions::cal_collect(type);
+}
+
+void ui_cal_abort(void)
+{
+  if (UIActions::caldata_recall(0) != 0)
+    UIActions::cal_reset();
+  UIActions::cal_abort();   // after the recall, which replaces the measurement mode
+}
+
+int ui_cal_state(void)
+{
+  if (!(cal_status & CALSTAT_APPLY))
+    return 0;
+  if (cal_status & CALSTAT_INTERPOLATED) {
+    const properties_t *ref = caldata_reference();
+    if (ref && (ui_get_sweep(ST_START) < ref->startFreqHz() ||
+                ui_get_sweep(ST_STOP) > ref->stopFreqHz()))
+      return 2;
+  }
+  return 1;
+}
+
+void ui_cal_collected(void)
+{
+  if (page == PAGE_CALWIZ)
+    calwiz_collected();
+}
+
+bool ui_antenna_active(void)       { return page == PAGE_ANTENNA; }
+void ui_fullscreen_exit(void)      { app_open(PAGE_MENU); }
+
+void ui_open_calwiz(bool to_antenna)
+{
+  page = PAGE_CALWIZ;
+  calwiz_enter(to_antenna);
+}
+
+void ui_calwiz_exit(bool to_antenna)
+{
+  app_open(to_antenna ? PAGE_ANTENNA : PAGE_MENU);
+}
+
+// ---- lists: main menu and settings ------------------------------------------
+typedef struct {
+  const char *title;
+  uint8_t count;
+  const char *const *labels;
+  void (*value)(int i, char *buf, int len);
+  void (*open)(int i);
+  const char *open_key;
+  bool back;                      // BACK goes to the main menu
+} list_t;
+
+static const list_t *cur_list;
+static int8_t list_sel, list_top;
+
+static void list_row(int i) {
+  int r = i - list_top;
+  if (r < 0 || r >= SCR_ROWS) return;
+  char v[24];
+  v[0] = 0;
+  if (cur_list->value) cur_list->value(i, v, sizeof(v));
+  scr_list_row(r, i + 1, cur_list->labels[i], v, i == list_sel);
+}
+
+static void list_draw(void) {
+  ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
+  scr_bar(cur_list->title);
+  if (cur_list->back) {
+    // nothing on the right of the bar
+  } else {
+    int st = ui_cal_state();
+    const char *s = st == 1 ? "CAL OK" : st == 2 ? "CAL RANGE" : "NO CAL";
+    scr_text(s, LCD_WIDTH - 8 - scr_text_width(s, 1), 7, st == 1 ? SCR_GOOD : SCR_WARN, SCR_BAR);
+  }
+  for (int r = 0; r < SCR_ROWS; r++) {
+    if (list_top + r < cur_list->count) list_row(list_top + r);
+    else scr_list_blank(r);
+  }
+  scr_key(0, "UP", false);
+  scr_key(1, "DOWN", false);
+  scr_key(2, cur_list->open_key, true);
+  scr_key(3, cur_list->back ? "BACK" : "", false);
+}
+
+static void list_select(int i) {
+  if (i < 0) i = cur_list->count - 1;
+  if (i >= cur_list->count) i = 0;
+  int old = list_sel;
+  list_sel = i;
+  if (i < list_top || i >= list_top + SCR_ROWS) {
+    list_top = i < list_top ? i : i - SCR_ROWS + 1;
+    list_draw();
+    return;
+  }
+  list_row(old);
+  list_row(i);
+}
+
+static void list_show(const list_t *l) {
+  if (cur_list != l) {
+    cur_list = l;
+    list_sel = 0;
+    list_top = 0;
+  }
+  list_draw();
+}
+
+static void list_process(UIEvent evt) {
+  if (evt.isJog()) {
+    list_select(list_sel + (evt.isJogLeft() ? -1 : 1));
+    return;
+  }
+  if (evt.isLeverClick()) {
+    cur_list->open(list_sel);
+    return;
+  }
+  if (evt.isLeverLongPress()) {
+    if (cur_list->back) app_open(PAGE_MENU);
+    return;
+  }
+  if (!evt.isTouchPress()) return;
+  int x, y;
+  if (!touch_position(&x, &y)) return;
+  int key = scr_key_at(x, y);
+  if (key == 0) list_select(list_sel - 1);
+  else if (key == 1) list_select(list_sel + 1);
+  else if (key == 2) cur_list->open(list_sel);
+  else if (key == 3 && cur_list->back) app_open(PAGE_MENU);
+  else if (key < 0) {
+    int r = scr_list_row_at(x, y);
+    if (r >= 0 && list_top + r < cur_list->count) {
+      list_select(list_top + r);
+      cur_list->open(list_sel);
+    }
+  }
+}
+
+// ---- main menu -----------------------------------------------------------------
+enum { M_ANTENNA, M_CALIBRATE, M_SETTINGS, M_COUNT };
+static const char *const menu_labels[M_COUNT] = {
+  "Antenna Check", "Calibrate", "Settings",
+};
+
+static void menu_value(int i, char *buf, int len) {
+  switch (i) {
+  case M_ANTENNA:
+    chsnprintf(buf, len, "%s", antenna_band_name());
+    break;
+  case M_CALIBRATE:
+    chsnprintf(buf, len, "OPEN SHORT LOAD");
+    break;
+  }
+}
+
+static void menu_open(int i) {
+  switch (i) {
+  case M_ANTENNA:   app_open(PAGE_ANTENNA); break;
+  case M_CALIBRATE: ui_open_calwiz(false); break;
+  case M_SETTINGS:  app_open(PAGE_SETTINGS); break;
+  }
+}
+
+static const list_t main_menu = {
+  "MAIN MENU", M_COUNT, menu_labels, menu_value, menu_open, "OPEN", false,
+};
+
+// ---- settings --------------------------------------------------------------------
+enum { S_TOUCH, S_SCREEN, S_MESSAGES, S_ABOUT, S_DFU, S_COUNT };
+static const char *const settings_labels[S_COUNT] = {
+  "Touch calibration", "Screen", "Messages", "About", "Firmware update",
+};
+static bool dfu_armed;
+
+static void settings_value(int i, char *buf, int len) {
+  switch (i) {
+  case S_SCREEN:
+    chsnprintf(buf, len, "%s", (config.ui_options & UI_OPTIONS_FLIP) ? "upside down" : "normal");
+    break;
+  case S_MESSAGES:
+    chsnprintf(buf, len, "log");
+    break;
+  case S_DFU:
+    chsnprintf(buf, len, "%s", dfu_armed ? "press again" : "DFU mode");
+    break;
+  }
+}
+
+static void settings_open(int i) {
+  if (i != S_DFU) dfu_armed = false;
+  switch (i) {
+  case S_TOUCH:
+    touch_cal_exec();
+    UIActions::config_save();
+    break;
+  case S_SCREEN:
+    config.ui_options ^= UI_OPTIONS_FLIP;
+    ili9341_set_flip(config.ui_options & UI_OPTIONS_FLIP, config.ui_options & UI_OPTIONS_FLIP);
+    UIActions::config_save();
+    break;
+  case S_MESSAGES:
+    show_dmesg();
+    break;
+  case S_ABOUT:
+    show_version();
+    break;
+  case S_DFU:
+    if (dfu_armed) ui_enter_bootload();
+    dfu_armed = true;
+    list_row(i);
+    return;
+  }
+  list_draw();
+}
+
+static const list_t settings_menu = {
+  "SETTINGS", S_COUNT, settings_labels, settings_value, settings_open, "CHANGE", true,
+};
+
+// ---- pages ---------------------------------------------------------------------
+int app_page(void) { return page; }
+
+void app_open(int p)
+{
+  page = p;
+  dfu_armed = false;
+  switch (p) {
+  case PAGE_ANTENNA:  antenna_enter(); break;
+  case PAGE_CALWIZ:   calwiz_enter(false); break;
+  case PAGE_SETTINGS: list_show(&settings_menu); break;
+  default:            page = PAGE_MENU; list_show(&main_menu); break;
+  }
+}
+
+void app_start(void)
+{
+  app_open(PAGE_MENU);
+}
+
+void app_on_sweep(void)
+{
+  if (usb_mode) return;
+  if (page == PAGE_ANTENNA) antenna_on_sweep();
+}
+
+void ui_process(UIEvent evt)
+{
+  // if the display is flipped, flip jog left/right too
+  if (config.ui_options & UI_OPTIONS_FLIP) {
+    if (evt.button == UIEventButtons::LeverLeft)
+      evt.button = UIEventButtons::LeverRight;
+    else if (evt.button == UIEventButtons::LeverRight)
+      evt.button = UIEventButtons::LeverLeft;
+  }
+  if (!uiEventsEnabled) {
+    lastUIEvent = evt;
+    return;
+  }
+  lastUIEvent = {};
+
+  if (usb_mode) {
+    if (evt.isLeverLongPress())
+      UIActions::reconnectUSB();
+    return;
+  }
+  switch (page) {
+  case PAGE_ANTENNA: antenna_process(evt); break;
+  case PAGE_CALWIZ:  calwiz_process(evt); break;
+  default:           list_process(evt); break;
+  }
+}

@@ -15,15 +15,15 @@ All captured from the instrument over USB with `tools/nanovna_screenshot.py`.
 <table>
 <tr>
 <td><img src="docs/images/antenna-check.png" width="400" alt="Antenna Check screen"></td>
-<td><img src="docs/images/ham-bands.png" width="400" alt="HAM BANDS menu"></td>
+<td><img src="docs/images/main-menu.png" width="400" alt="Main menu"></td>
 </tr>
 <tr>
 <td><b>Antenna Check</b> on 70 cm, with a VHF/UHF whip screwed directly on
 port 1: SWR at the target, impedance, 2:1 width, SWR at the band edges and the
 SWR chart of the band. Here the resonance is below the band, so the hint says
 SHORTEN. A whip without a ground plane reads very differently as you move it.</td>
-<td><b>HAM BANDS</b> menu: one tap sets the sweep to a band
-(IARU Region 1 edges), 160 m to 70 cm.</td>
+<td><b>Main menu</b>, the first screen at power-on, with the band in use
+and the calibration status.</td>
 </tr>
 <tr>
 <td><img src="docs/images/calwiz-intro.png" width="400" alt="Calibration wizard, intro"></td>
@@ -45,23 +45,36 @@ HF + 6 m or all ham bands).</td>
 </table>
 
 ## Using it
-- **Antenna Check**: MENU &rarr; ANTENNA CHECK. `BAND` keys change band, the jog
+The instrument starts on a **main menu** (UP / DOWN / OPEN / BACK, the jog,
+or a tap on a row). The classic NanoVNA screens (Smith chart with traces and
+markers, the original menus, time domain) are gone, to make room for the
+antenna tools. Saved calibrations and the USB protocol are unchanged, so PC
+programs such as NanoVNA-QT still work.
+
+- **Antenna Check**: main menu &rarr; Antenna Check. `BAND` keys change band, the jog
   moves the target frequency, a tap on the chart puts the target there,
   MENU or a jog press goes back to the classic screen.
-- **Calibration**: CALIBRATE &rarr; CAL WIZARD, or tap the calibration status
+- **Calibration**: main menu &rarr; Calibrate, or tap the calibration status
   (NO CAL / CAL OK / CAL RANGE) at the top right of Antenna Check.
   Calibrate HF + 6 m or all ham bands and save to slot 0: Antenna Check then
   reuses that calibration on every band. CAL RANGE means the band is outside
   the saved calibration.
+- **Settings**: touch calibration, screen upside down, messages, about, and
+  Firmware update (press twice) to enter the bootloader for flashing.
 
 ## Status
 - [x] Working base on the Plus4 with the current bootloader (official firmware 20251215)
 - [x] 18-bit display of recent panels
-- [x] Ham band presets (HAM BANDS menu, IARU Region 1 band edges)
+- [x] Ham band presets (IARU Region 1 band edges)
 - [x] Antenna Check screen (SWR at target, dip, R+jX, 2:1 bandwidth, SWR at band edges, SWR chart)
 - [x] Lengthen/shorten hint (approximate percentage: assumes resonance ~ 1/length)
 - [x] Guided calibration wizard (OPEN, SHORT, LOAD, optional THRU, save to a slot)
 - [x] USB screenshot on the 18-bit panel
+- [x] Main menu in the style of NanoVNA-DipStick, classic screens removed
+- [ ] Tune Mode
+- [ ] Multi-band Scan
+- [ ] SWR, Smith and R+jX charts
+- [ ] Cable Check and Coax Test
 
 ## Building
 You need **Arm GNU Toolchain 16.2.Rel1** (`arm-none-eabi`, with newlib).

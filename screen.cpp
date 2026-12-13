@@ -69,3 +69,30 @@ void scr_bar(const char *title) {
   ili9341_fill(0, 0, LCD_WIDTH, SCR_BAR_H, SCR_BAR);
   scr_text(title, 8, 7, SCR_ACCENT, SCR_BAR);
 }
+
+void scr_list_row(int row, int num, const char *label, const char *value, bool selected) {
+  int y = SCR_LIST_Y + row * SCR_ROW_H;
+  uint16_t bg = selected ? SCR_BAR : SCR_BG;
+  ili9341_fill(0, y, LCD_WIDTH, SCR_ROW_H - 1, bg);
+  ili9341_fill(0, y + SCR_ROW_H - 1, LCD_WIDTH, 1, SCR_BAR);
+  if (selected) ili9341_fill(0, y, 5, SCR_ROW_H - 1, SCR_ACCENT);
+  char n[4];
+  n[0] = '0' + (num / 10) % 10; n[1] = '0' + num % 10; n[2] = 0;
+  int ty = y + (SCR_ROW_H - FONT_GET_HEIGHT) / 2;
+  scr_text(n, 12, ty, SCR_DIM, bg);
+  scr_text_scaled(label, 38, y + (SCR_ROW_H - 2 * FONT_GET_HEIGHT) / 2, 2,
+                  selected ? SCR_ACCENT : SCR_TEXT, bg);
+  if (value && value[0])
+    scr_text(value, LCD_WIDTH - 12 - scr_text_width(value, 1), ty,
+             selected ? SCR_ACCENT : SCR_DIM, bg);
+}
+
+void scr_list_blank(int row) {
+  ili9341_fill(0, SCR_LIST_Y + row * SCR_ROW_H, LCD_WIDTH, SCR_ROW_H, SCR_BG);
+}
+
+int scr_list_row_at(int x, int y) {
+  (void)x;
+  if (y < SCR_LIST_Y || y >= SCR_LIST_Y + SCR_ROWS * SCR_ROW_H) return -1;
+  return (y - SCR_LIST_Y) / SCR_ROW_H;
+}

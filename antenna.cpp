@@ -407,6 +407,10 @@ static int band_of_sweep(void) {
   return ac_band;
 }
 
+const char *antenna_band_name(void) {
+  return ham_bands[ac_band].name;
+}
+
 void antenna_enter(void) {
   int b = band_of_sweep();
   draw_frame();

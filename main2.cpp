@@ -44,13 +44,11 @@
 #include "fifo.hpp"
 #include "flash.hpp"
 #include "calibration.hpp"
-#include "fft.hpp"
 #include "command_parser.hpp"
 #include "stream_fifo.hpp"
 #include "sin_rom.hpp"
 #include "gain_cal.hpp"
-#include "antenna.hpp"
-#include "screen.hpp"
+#include "app.hpp"
 
 #ifdef HAS_SELF_TEST
 #include "self_test.hpp"
@@ -580,22 +578,6 @@ static void lcd_and_ui_setup() {
 	//ili9341_test(5);
 	// clear screen
 	 ili9341_clear_screen();
-
-	// tell the plotting code how to calculate frequency in Hz given an index
-	plot_getFrequencyAt = [](int index) {
-		return UIActions::frequencyAt(index);
-	};
-
-	// the plotter will periodically call this function when doing cpu-heavy work;
-	// use it to process outstanding UI events so that the UI isn't sluggish.
-	plot_tick = []() {
-		UIActions::application_doEvents();
-	};
-
-	plot_init();
-
-	// redraw all zones next time we draw
-	redraw_request |= 0xff;
 
 	// don't block events
 	uiEnableProcessing();
@@ -1221,7 +1203,6 @@ static void setVNASweepToUI() {
 		start, step, current_props._sweep_points, current_props._avg
 	});
 #endif
-	update_grid();
 }
 
 void updateAveraging() {
@@ -1305,110 +1286,6 @@ static void usb_transmit_rawSamples() {
 	rfsw(RFSW_BBGAIN, RFSW_BBGAIN_GAIN(0));
 }
 
-static float bessel0(float x) {
-	const float eps = 0.0001;
-
-	float ret = 0;
-	float term = 1;
-	float m = 0;
-
-	while (term  > eps * ret) {
-		ret += term;
-		++m;
-		term *= (x*x) / (4*m*m);
-	}
-
-	return ret;
-}
-
-static float kaiser_window(float k, float n, float beta) {
-	if (beta == 0.0) return 1.0;
-	float r = (2 * k) / (n - 1) - 1;
-	return bessel0(beta * sqrt(1 - r * r)) / bessel0(beta);
-}
-
-static void transform_domain() {
-	if ((domain_mode & DOMAIN_MODE) != DOMAIN_TIME) return; // nothing to do for freq domain
-	// use spi_buffer as temporary buffer
-	// and calculate ifft for time domain
-	float* tmp = (float*)ili9341_spi_buffers;
-
-	// lowpass uses 2x sweep_points of input buffer space
-	static_assert((sizeof(measuredFreqDomain[0]) * 2) <= sizeof(ili9341_spi_buffers));
-	static_assert(FFT_SIZE*sizeof(float)*2 <= sizeof(ili9341_spi_buffers));
-
-	int points = current_props._sweep_points;
-	int window_size = current_props._sweep_points, offset = 0;
-	bool is_lowpass = false;
-	switch (domain_mode & TD_FUNC) {
-		case TD_FUNC_BANDPASS:
-			offset = 0;
-			window_size = points;
-			break;
-		case TD_FUNC_LOWPASS_IMPULSE:
-		case TD_FUNC_LOWPASS_STEP:
-			is_lowpass = true;
-			offset = points;
-			window_size = points * 2;
-			break;
-	}
-
-	float beta = 0.0;
-	switch (domain_mode & TD_WINDOW) {
-		case TD_WINDOW_MINIMUM:
-			beta = 0.0; // this is rectangular
-			break;
-		case TD_WINDOW_NORMAL:
-			beta = 6.0;
-			break;
-		case TD_WINDOW_MAXIMUM:
-			beta = 13;
-			break;
-	}
-
-
-	for (int ch = 0; ch < 2; ch++) {
-		memcpy(tmp, measuredFreqDomain[ch], sizeof(measuredFreqDomain[0]));
-		for (int i = 0; i < points; i++) {
-			float w = kaiser_window(i+offset, window_size, beta);
-			tmp[i*2+0] *= w;
-			tmp[i*2+1] *= w;
-		}
-		for (int i = points; i < FFT_SIZE; i++) {
-			tmp[i*2+0] = 0.0;
-			tmp[i*2+1] = 0.0;
-		}
-		if (is_lowpass) {
-			for (int i = 1; i < points; i++) {
-				tmp[(FFT_SIZE-i)*2+0] =  tmp[i*2+0];
-				tmp[(FFT_SIZE-i)*2+1] = -tmp[i*2+1];
-			}
-		}
-
-		fft_inverse((float(*)[2])tmp);
-		memcpy(measured[ch], tmp, sizeof(measured[0]));
-		for (int i = 0; i < points; i++) {
-			measured[ch][i] /= (float)FFT_SIZE;
-			if (is_lowpass) {
-				measured[ch][i] = {measured[ch][i].real(), 0.f};
-			}
-		}
-		if ( (domain_mode & TD_FUNC) == TD_FUNC_LOWPASS_STEP ) {
-			for (int i = 1; i < points; i++) {
-				measured[ch][i] += measured[ch][i-1];
-			}
-		}
-	}
-}
-
-static void apply_edelay(int i, complexf& refl, complexf& thru) {
-	if (electrical_delay == 0.0) return;
-	float w = 2 * M_PI * electrical_delay * UIActions::frequencyAt(i) * 1E-12;
-	complexf s = polar(1.f, w);
-	refl *= s;
-	thru *= s;
-}
-
 void
 cal_interpolate(void)
 {
@@ -1430,7 +1307,6 @@ cal_interpolate(void)
   if (src_start == dst_start && src_step == dst_step && src->_sweep_points == dst->_sweep_points){
     memcpy(current_props._cal_data, src->_cal_data, sizeof(src->_cal_data));
     cal_status |= (src->_cal_status)&~CALSTAT_APPLY;
-    redraw_request |= REDRAW_CAL_STATUS;
     return;
   }
   // lower than start freq of src range
@@ -1473,7 +1349,6 @@ cal_interpolate(void)
     }
   }
   cal_status |= (src->_cal_status | CALSTAT_INTERPOLATED)&~CALSTAT_APPLY;
-  redraw_request |= REDRAW_CAL_STATUS;
 }
 
 
@@ -1541,52 +1416,18 @@ static bool processDataPoint() {
 
 			refl = newRefl;
 		}
-		apply_edelay(usbDP.freqIndex, refl, thru);
-		measuredFreqDomain[0][usbDP.freqIndex] = refl;
-		measuredFreqDomain[1][usbDP.freqIndex] = thru;
-		if ((domain_mode & DOMAIN_MODE) == DOMAIN_FREQ) {
-			measured[0][usbDP.freqIndex] = refl;
-			measured[1][usbDP.freqIndex] = thru;
-		}
+		measured[0][usbDP.freqIndex] = refl;
+		measured[1][usbDP.freqIndex] = thru;
 
 		rdRPos = (rdRPos + 1) & usbTxQueueMask;
 		usbTxQueueRPos = rdRPos;
 
-		if(freqIndex == vnaMeasurement.sweepPoints - 1) {
-			transform_domain();
+		if(freqIndex == vnaMeasurement.sweepPoints - 1)
 			return true;
-		}
 	}
 	return false;
 }
 
-// plot a single line and show which cells are redrawn
-void debug_plot_markmap() {
-	current_props._trace[0].enabled = 0;
-	current_props._trace[3].enabled = 0;
-
-	plot_shadeCells = false;
-	auto src = complexf(0.04f, 0.7f);
-	auto pt = complexf(0.12f, -0.6f);
-
-	for(int i=0; i<5; i++)
-		measured[0][i] = src;
-	for(int i=5; i<SWEEP_POINTS_MAX; i++)
-		measured[0][i] = pt;
-	plot_into_index(measured);
-	force_set_markmap();
-
-	draw_all_cells(true);
-	draw_all_cells(true);
-	draw_all_cells(true);
-
-	plot_into_index(measured);
-	plot_shadeCells = true;
-	draw_all_cells(true);
-
-	UIActions::enterBootload();
-	while(true);
-}
 
 /* Return true when FPU is available */
 bool cpu_enable_fpu(void)
@@ -1710,7 +1551,6 @@ int main(void) {
 
 	printk("xtal freq %d.%03d MHz\n", (xtalFreqHz/1000000), ((xtalFreqHz/1000) % 1000));
 
-	//debug_plot_markmap();
 	UIActions::printTouchCal();
 
 
@@ -1760,7 +1600,7 @@ int main(void) {
 	usbTxQueueRPos = usbTxQueueWPos;
 	setVNASweepToUI();
 
-	redraw_frame();
+	app_start();
 
 	bool testSG = false;
 
@@ -1798,10 +1638,8 @@ int main(void) {
 		} else {
 			if(lastUSBDataMode) {
 				// exiting usb data mode
-				ui_mode_normal();
-				redraw_frame();
-				request_to_redraw_grid();
 				setVNASweepToUI();
+				ui_mode_normal();
 			}
 		}
 		lastUSBDataMode = usbDataMode;
@@ -1812,36 +1650,14 @@ int main(void) {
 		// when we are in USB mode.
 		myassert(!usbDataMode);
 
-		if(sweep_enabled) {
-			if(processDataPoint()) {
-				// a full sweep has completed
-				if (ui_fullscreen_active()) {
-					if(!lcdInhibit && ui_antenna_active()) antenna_on_sweep();
-					continue;
-				}
-				if ((domain_mode & DOMAIN_MODE) == DOMAIN_TIME) {
-					plot_into_index(measured);
-					ui_marker_track();
-					if(!lcdInhibit) draw_all(true);
-					continue;
-				}
-			}
-		}
-
-		// if we have no pending events, use idle cycles to refresh the graph
-		if(!eventQueue.readable()) {
-			// full-screen pages draw themselves
-			if (ui_fullscreen_active())
-				continue;
-			if(sweep_enabled) {
-				if((domain_mode & DOMAIN_MODE) == DOMAIN_FREQ) {
-					plot_into_index(measured);
-					ui_marker_track();
-				}
-			}
-			if(!lcdInhibit) draw_all(true);
+		if(sweep_enabled && processDataPoint()) {
+			// a full sweep has completed: the page on screen redraws itself
+			if(!lcdInhibit) app_on_sweep();
 			continue;
 		}
+
+		if(!eventQueue.readable())
+			continue;
 		auto callback = eventQueue.read();
 		eventQueue.dequeue();
 		if(!callback)
@@ -1970,7 +1786,6 @@ namespace UIActions {
 	void cal_reset_all(void) {
 		current_props.setFieldsToDefault();
 		setVNASweepToUI();
-		force_set_markmap();
 	}
 
 	static inline void clampFrequency(freqHz_t& f) {
@@ -2122,69 +1937,6 @@ namespace UIActions {
 
 
 
-	void set_trace_type(int t, int type) {
-		int polar = (type == TRC_SMITH || type == TRC_POLAR);
-		int enabled = type != TRC_OFF;
-		bool force = false;
-
-		if (trace[t].polar != polar) {
-			trace[t].polar = polar;
-			force = true;
-		}
-		if (trace[t].enabled != enabled) {
-			trace[t].enabled = enabled;
-			force = true;
-		}
-		if (trace[t].type != type) {
-			trace[t].type = type;
-			trace[t].refpos = trace_info[type].refpos;
-			if (polar)
-				force = true;
-		}
-		if (force) {
-			plot_into_index(measured);
-			force_set_markmap();
-		}
-	}
-	void set_trace_channel(int t, int channel)
-	{
-		if (trace[t].channel != channel) {
-			trace[t].channel = channel;
-			force_set_markmap();
-		}
-	}
-
-	void set_trace_scale(int t, float scale)
-	{
-		scale /= trace_info[trace[t].type].scale_unit;
-		if (trace[t].scale != scale) {
-			trace[t].scale = scale;
-			force_set_markmap();
-		}
-	}
-
-
-	void set_trace_refpos(int t, float refpos)
-	{
-		if (trace[t].refpos != refpos) {
-			trace[t].refpos = refpos;
-			force_set_markmap();
-		}
-	}
-
-	void set_electrical_delay(float picoseconds)
-	{
-		if (electrical_delay != picoseconds) {
-			electrical_delay = picoseconds;
-			force_set_markmap();
-		}
-	}
-
-	float get_electrical_delay(void)
-	{
-		return electrical_delay;
-	}
-
 	void set_averaging(int i) {
 		if(i < 1) i = 1;
 		if(i > 255) i = 255;
@@ -2221,10 +1973,8 @@ namespace UIActions {
 
 	int caldata_recall(int id) {
 		int ret = flash_caldata_recall(id);
-		if(ret == 0) {
+		if(ret == 0)
 			setVNASweepToUI();
-			force_set_markmap();
-		}
 		return ret;
 	}
 

@@ -10,6 +10,7 @@ EXTRA_CFLAGS	?= -DDISPLAY_ST7796
 DEVICE          = gd32f303cc_nofpu
 
 OBJS += $(BOARDNAME)/board.o \
+    app.o \
     antenna.o \
     screen.o \
     calwiz.o \
@@ -17,7 +18,6 @@ OBJS += $(BOARDNAME)/board.o \
     Font7x13b.o \
     command_parser.o \
     common.o \
-    fft.o \
     flash.o \
     gain_cal.o \
     gitversion.hpp \
@@ -25,11 +25,9 @@ OBJS += $(BOARDNAME)/board.o \
     ili9341.o \
     main2.o \
     numfont20x22.o \
-    plot.o \
     sin_rom.o \
     stream_fifo.o \
     synthesizers.o \
-    ui.o \
     uihw.o \
     vna_measurement.o \
     xpt2046.o \

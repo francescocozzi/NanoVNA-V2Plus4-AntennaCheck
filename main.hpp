@@ -28,15 +28,8 @@ namespace UIActions {
 	void toggle_sweep(void);
 	void enable_refresh(bool enable);
 
-	void set_trace_type(int t, int type);
-	void set_trace_channel(int t, int channel);
-	void set_trace_scale(int t, float scale);
-	void set_trace_refpos(int t, float refpos);
 
-	void set_electrical_delay(float picoseconds);
-	float get_electrical_delay(void);
 
-	void apply_edelay_at(int i);
 
 	void set_averaging(int i);
 	void set_adf4350_txPower(int i);

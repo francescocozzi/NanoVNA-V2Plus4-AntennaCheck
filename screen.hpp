@@ -38,9 +38,18 @@ int  scr_key_at(int x, int y);
 // Top bar with a title on the left.
 void scr_bar(const char *title);
 
-// ---- provided by ui.cpp (only ui.cpp may call into main2.cpp) -------------
-bool    ui_fullscreen_active(void);
-void    ui_fullscreen_exit(void);       // back to the classic screen, menu open
+// ---- lists (main menu, settings, band lists) -------------------------------
+#define SCR_LIST_Y    (SCR_BAR_H + 4)
+#define SCR_ROW_H     32
+#define SCR_ROWS      ((SCR_KEY_Y - SCR_LIST_Y) / SCR_ROW_H)
+// One row: number, label (large), value on the right (small).
+void scr_list_row(int row, int num, const char *label, const char *value, bool selected);
+void scr_list_blank(int row);
+// Row under (x, y), or -1.
+int  scr_list_row_at(int x, int y);
+
+// ---- provided by app.cpp (only app.cpp may call into main2.cpp) ------------
+void    ui_fullscreen_exit(void);       // back to the main menu
 void    ui_set_sweep_range(int64_t start, int64_t stop);
 int64_t ui_get_sweep(int type);         // ST_START, ST_STOP, ...
 int64_t ui_frequency_at(int index);
