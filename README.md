@@ -18,10 +18,10 @@ All captured from the instrument over USB with `tools/nanovna_screenshot.py`.
 <td><img src="docs/images/ham-bands.png" width="400" alt="HAM BANDS menu"></td>
 </tr>
 <tr>
-<td><b>Antenna Check</b> on 10 m, with a 50 &Omega; load after calibration:
-SWR at the target, impedance, 2:1 width, SWR at the band edges and the SWR
-chart of the band. A flat curve shows FLAT, NO DIP; with an antenna the hint
-says SHORTEN or LENGTHEN and by how much.</td>
+<td><b>Antenna Check</b> on 70 cm, with a VHF/UHF whip screwed directly on
+port 1: SWR at the target, impedance, 2:1 width, SWR at the band edges and the
+SWR chart of the band. Here the resonance is below the band, so the hint says
+SHORTEN. A whip without a ground plane reads very differently as you move it.</td>
 <td><b>HAM BANDS</b> menu: one tap sets the sweep to a band
 (IARU Region 1 edges), 160 m to 70 cm.</td>
 </tr>
