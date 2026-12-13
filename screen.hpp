@@ -62,6 +62,7 @@ int  scr_list_row_at(int x, int y);
 
 // ---- provided by app.cpp (only app.cpp may call into main2.cpp) ------------
 void    ui_fullscreen_exit(void);       // back to the main menu
+void    ui_open_page_antenna(void);     // Antenna Check
 void    ui_set_sweep_range(int64_t start, int64_t stop);
 int64_t ui_get_sweep(int type);         // ST_START, ST_STOP, ...
 int64_t ui_frequency_at(int index);

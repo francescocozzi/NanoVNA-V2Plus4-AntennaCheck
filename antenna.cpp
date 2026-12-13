@@ -384,8 +384,16 @@ int64_t antenna_target(void) {
   return ((int64_t)ham_bands[ac_band].start + ham_bands[ac_band].stop) / 2;
 }
 
+static bool ac_force;
+
+void antenna_select(int band) {
+  ac_band = band;
+  ac_force = true;
+}
+
 void antenna_enter(void) {
-  int b = band_of_sweep();
+  int b = ac_force ? ac_band : band_of_sweep();
+  ac_force = false;
   draw_frame();
   select_band(b);
 }

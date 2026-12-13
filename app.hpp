@@ -13,6 +13,7 @@ enum {
   PAGE_CALWIZ,
   PAGE_SETTINGS,
   PAGE_TUNE,
+  PAGE_SCAN,
 };
 
 // First page after power-on.

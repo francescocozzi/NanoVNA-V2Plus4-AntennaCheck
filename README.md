@@ -43,6 +43,15 @@ HF + 6 m or all ham bands).</td>
 <td><b>Tune Mode</b>: one frequency, measured live, for adjusting a tuner or
 trimming a whip. The bar keeps the best SWR seen.</td>
 </tr>
+<tr>
+<td><img src="docs/images/multi-band-scan.png" width="400" alt="Multi-band Scan"></td>
+<td></td>
+</tr>
+<tr>
+<td><b>Multi-band Scan</b> of the VHF/UHF group with the same whip: the best
+SWR in each band and where; an arrow marks a minimum on the band edge.</td>
+<td></td>
+</tr>
 </table>
 
 ## Using it
@@ -55,6 +64,9 @@ programs such as NanoVNA-QT still work.
 - **Antenna Check**: main menu &rarr; Antenna Check. `BAND` keys change band, the jog
   moves the target frequency, a tap on the chart puts the target there,
   MENU or a jog press goes back to the classic screen.
+- **Multi-band Scan**: main menu &rarr; Multi-band Scan. It scans every band of
+  the group on its own; GROUP switches HF / VHF/UHF, SCAN starts again, OPEN
+  (or a second tap on a row) opens that band in Antenna Check.
 - **Tune Mode**: main menu &rarr; Tune Mode. `-` / `+` or the jog change the
   frequency, STEP (or a jog press) the step, a tap on the bar clears the best
   SWR. It starts on the Antenna Check target.
@@ -76,7 +88,7 @@ programs such as NanoVNA-QT still work.
 - [x] USB screenshot on the 18-bit panel
 - [x] Main menu in the style of NanoVNA-DipStick, classic screens removed
 - [x] Tune Mode (one frequency live: SWR, R+jX, |Z|, phase, return loss, Q, series L or C, SWR meter)
-- [ ] Multi-band Scan
+- [x] Multi-band Scan (best SWR and where in every band of a group, HF or VHF/UHF)
 - [ ] SWR, Smith and R+jX charts
 - [ ] Cable Check and Coax Test
 
