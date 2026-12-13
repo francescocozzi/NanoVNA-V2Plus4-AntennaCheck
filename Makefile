@@ -58,6 +58,9 @@ CXXFLAGS       += --std=c++17 -fno-exceptions -fno-rtti
 # safe g++ flags
 CPPFLAGS       += -funsigned-char -fwrapv -fno-delete-null-pointer-checks -fno-strict-aliasing
 
+# rebuild an object when a header it includes changes
+CPPFLAGS       += -MMD -MP
+
 LDFLAGS        += -static -nostartfiles -Wl,--exclude-libs,libssp -Wl,--print-memory-usage
 LDFLAGS        += -Wl,--gc-sections
 LDLIBS         += -Wl,--start-group -lgcc -lnosys -Wl,--end-group -lm
@@ -86,7 +89,7 @@ gitversion.hpp: .git/HEAD .git/index
 	echo "#define GITURL \"$(GITURL)\"" >> $@
 
 clean:
-	$(Q)$(RM) -rf binary.* *.o $(BOARDNAME)/*.o
+	$(Q)$(RM) -rf binary.* *.o *.d $(BOARDNAME)/*.o $(BOARDNAME)/*.d
 
 dist-clean: clean
 	make -C $(OPENCM3_DIR) clean
@@ -105,3 +108,5 @@ ifneq ($(filter generated.%,$(notdir $(LDSCRIPT))),)
 include $(OPENCM3_DIR)/mk/genlink-rules.mk
 endif
 include $(OPENCM3_DIR)/mk/gcc-rules.mk
+
+-include $(patsubst %.o,%.d,$(filter %.o,$(OBJS)))
