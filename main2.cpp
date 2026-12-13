@@ -50,6 +50,7 @@
 #include "sin_rom.hpp"
 #include "gain_cal.hpp"
 #include "antenna.hpp"
+#include "screen.hpp"
 
 #ifdef HAS_SELF_TEST
 #include "self_test.hpp"
@@ -1814,8 +1815,8 @@ int main(void) {
 		if(sweep_enabled) {
 			if(processDataPoint()) {
 				// a full sweep has completed
-				if (ui_antenna_active()) {
-					if(!lcdInhibit) antenna_on_sweep();
+				if (ui_fullscreen_active()) {
+					if(!lcdInhibit && ui_antenna_active()) antenna_on_sweep();
 					continue;
 				}
 				if ((domain_mode & DOMAIN_MODE) == DOMAIN_TIME) {
@@ -1829,8 +1830,8 @@ int main(void) {
 
 		// if we have no pending events, use idle cycles to refresh the graph
 		if(!eventQueue.readable()) {
-			// the Antenna Check screen draws itself after each sweep
-			if (ui_antenna_active())
+			// full-screen pages draw themselves
+			if (ui_fullscreen_active())
 				continue;
 			if(sweep_enabled) {
 				if((domain_mode & DOMAIN_MODE) == DOMAIN_FREQ) {
@@ -1954,6 +1955,10 @@ namespace UIActions {
 		vnaMeasurement.resetSweep();
 	#endif
 		collectMeasurementType = type;
+	}
+	// leave a guided calibration before DONE: measure as before it started
+	void cal_abort(void) {
+		vnaMeasurement.measurement_mode = (enum MeasurementMode) current_props._measurement_mode;
 	}
 	void cal_done(void) {
 		current_props._cal_status |= CALSTAT_APPLY;

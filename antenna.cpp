@@ -26,6 +26,8 @@
 #include "plot.hpp"
 #include "ui.hpp"
 #include "antenna.hpp"
+#include "screen.hpp"
+#include "calwiz.hpp"
 #include <mculib/printf.hpp>
 
 using UIHW::UIEvent;
@@ -47,23 +49,12 @@ const ham_band_t ham_bands[] = {
 };
 const int ham_bands_count = sizeof(ham_bands) / sizeof(ham_bands[0]);
 
-// ---- colours -------------------------------------------------------------
-#define AC_BG        RGB565(  0,   0,   0)
-#define AC_BAR       RGB565( 28,  28,  28)
-#define AC_KEY       RGB565( 45,  45,  45)
-#define AC_TEXT      RGB565(235, 235, 235)
-#define AC_DIM       RGB565(150, 150, 150)
-#define AC_ACCENT    RGB565(255, 200,   0)
-#define AC_GOOD      RGB565( 60, 220, 120)
-#define AC_WARN      RGB565(255, 140,   0)
-#define AC_BAD       RGB565(255,  60,  60)
+// ---- colours (chart only; the rest is in screen.hpp) --------------------
 #define AC_SHADE     RGB565( 24,  20,   0)
-#define AC_GRID      RGB565( 70,  70,  70)
 #define AC_LINE21    RGB565( 60, 170, 110)
 #define AC_TRACE     RGB565(255, 220,   0)
 
 // ---- layout --------------------------------------------------------------
-#define BAR_H        24
 #define PANEL_X      8
 #define VALUE_X      104
 #define PANEL_W      (CHART_X - 12)
@@ -72,14 +63,12 @@ const int ham_bands_count = sizeof(ham_bands) / sizeof(ham_bands[0]);
 #define CHART_W      240
 #define CHART_H      230
 #define CHART_SWR_MAX 5.0f
-#define KEY_Y        284
-#define KEY_H        36
-#define KEY_W        120
 #define BIG_SCALE    5
 #define BIG_Y        44
 #define ROW_Y0       128
 #define ROW_H        22
 #define HINT_Y       244
+#define CAL_X        392
 
 // ---- state ---------------------------------------------------------------
 static int8_t   ac_band = 5;          // 20m by default
@@ -101,42 +90,6 @@ static void gamma_z(complexf g, float *r, float *x) {
   *x = 2 * im * d;
 }
 
-static int text_width(const char *s, int scale) {
-  int w = 0;
-  while (*s) w += FONT_GET_WIDTH((uint8_t)*s++) * scale;
-  return w;
-}
-
-static void text(const char *s, int x, int y, uint16_t fg, uint16_t bg) {
-  ili9341_set_foreground(fg);
-  ili9341_set_background(bg);
-  ili9341_drawstring(s, x, y);
-}
-
-// Scaled text drawn one font row at a time, so it never needs more than
-// 8*scale*scale pixels of the SPI buffer (ili9341_drawstring_size needs the
-// whole character, which overflows the buffer above scale 3).
-static int text_scaled(const char *s, int x, int y, int scale, uint16_t fg, uint16_t bg) {
-  while (*s) {
-    uint8_t ch = *s++;
-    const uint8_t *rows = FONT_GET_DATA(ch);
-    int w = FONT_GET_WIDTH(ch);
-    for (int r = 0; r < FONT_GET_HEIGHT; r++) {
-      uint16_t *buf = ili9341_spi_buffer;
-      for (int k = 0; k < scale; k++) {
-        uint8_t bits = rows[r];
-        for (int c = 0; c < w; c++, bits <<= 1) {
-          uint16_t col = (bits & 0x80) ? fg : bg;
-          for (int j = 0; j < scale; j++) *buf++ = col;
-        }
-      }
-      ili9341_bulk(x, y + r * scale, w * scale, scale);
-    }
-    x += w * scale;
-  }
-  return x;
-}
-
 // "14.175" (kHz resolution)
 static void fmt_mhz(char *buf, int len, int64_t hz) {
   int32_t khz = (int32_t)((hz + 500) / 1000);
@@ -149,10 +102,10 @@ static void fmt_swr(char *buf, int len, float s) {
 }
 
 static uint16_t swr_color(float s) {
-  if (s <= 1.5f) return AC_GOOD;
-  if (s <= 2.0f) return AC_ACCENT;
-  if (s <= 3.0f) return AC_WARN;
-  return AC_BAD;
+  if (s <= 1.5f) return SCR_GOOD;
+  if (s <= 2.0f) return SCR_ACCENT;
+  if (s <= 3.0f) return SCR_WARN;
+  return SCR_BAD;
 }
 
 // ---- sweep data ----------------------------------------------------------
@@ -185,22 +138,17 @@ static int64_t cross21(int a, int b) {
 }
 
 // ---- drawing -------------------------------------------------------------
-static void draw_key(int i, const char *label, bool primary) {
-  int x = i * KEY_W;
-  uint16_t bg = primary ? AC_ACCENT : AC_KEY;
-  uint16_t fg = primary ? AC_BG : AC_ACCENT;
-  ili9341_fill(x + 2, KEY_Y, KEY_W - 4, KEY_H - 2, bg);
-  text(label, x + (KEY_W - text_width(label, 1)) / 2, KEY_Y + (KEY_H - FONT_GET_HEIGHT) / 2, fg, bg);
-}
-
 static void draw_bar(void) {
-  ili9341_fill(0, 0, LCD_WIDTH, BAR_H, AC_BAR);
-  text("ANTENNA CHECK", PANEL_X, 7, AC_ACCENT, AC_BAR);
+  scr_bar("ANTENNA CHECK");
   char buf[16];
   chsnprintf(buf, sizeof(buf), "BAND %s", ham_bands[ac_band].name);
-  text(buf, 220, 7, AC_TEXT, AC_BAR);
-  if (cal_status & CALSTAT_APPLY) text("CAL OK", 400, 7, AC_GOOD, AC_BAR);
-  else                            text("NO CAL", 400, 7, AC_WARN, AC_BAR);
+  scr_text(buf, 220, 7, SCR_TEXT, SCR_BAR);
+  // tapping this label opens the calibration wizard
+  switch (ui_cal_state()) {
+  case 1:  scr_text("CAL OK",    CAL_X, 7, SCR_GOOD, SCR_BAR); break;
+  case 2:  scr_text("CAL RANGE", CAL_X, 7, SCR_WARN, SCR_BAR); break;
+  default: scr_text("NO CAL",    CAL_X, 7, SCR_WARN, SCR_BAR); break;
+  }
 }
 
 static const char *const row_labels[] = {
@@ -208,23 +156,23 @@ static const char *const row_labels[] = {
 };
 
 static void draw_frame(void) {
-  ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, AC_BG);
+  ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
   draw_bar();
-  text("SWR AT TARGET", PANEL_X, 30, AC_DIM, AC_BG);
+  scr_text("SWR AT TARGET", PANEL_X, 30, SCR_DIM, SCR_BG);
   for (int i = 0; i < 5; i++)
-    text(row_labels[i], PANEL_X, ROW_Y0 + i * ROW_H, AC_DIM, AC_BG);
-  ili9341_fill(PANEL_X, ROW_Y0 - 6, PANEL_W - PANEL_X, 1, AC_GRID);
-  ili9341_fill(PANEL_X, HINT_Y - 6, PANEL_W - PANEL_X, 1, AC_GRID);
-  draw_key(0, S_LARROW " BAND", false);
-  draw_key(1, "BAND " S_RARROW, false);
-  draw_key(2, "CENTER", false);
-  draw_key(3, "MENU", true);
+    scr_text(row_labels[i], PANEL_X, ROW_Y0 + i * ROW_H, SCR_DIM, SCR_BG);
+  ili9341_fill(PANEL_X, ROW_Y0 - 6, PANEL_W - PANEL_X, 1, SCR_GRID);
+  ili9341_fill(PANEL_X, HINT_Y - 6, PANEL_W - PANEL_X, 1, SCR_GRID);
+  scr_key(0, S_LARROW " BAND", false);
+  scr_key(1, "BAND " S_RARROW, false);
+  scr_key(2, "CENTER", false);
+  scr_key(3, "MENU", true);
 }
 
 static void draw_row(int i, const char *value, uint16_t fg) {
   int y = ROW_Y0 + i * ROW_H;
-  ili9341_fill(VALUE_X, y, PANEL_W - VALUE_X, FONT_STR_HEIGHT, AC_BG);
-  text(value, VALUE_X, y, fg, AC_BG);
+  ili9341_fill(VALUE_X, y, PANEL_W - VALUE_X, FONT_STR_HEIGHT, SCR_BG);
+  scr_text(value, VALUE_X, y, fg, SCR_BG);
 }
 
 // The chart is drawn one column at a time into the SPI buffer: no flicker
@@ -251,22 +199,22 @@ static void draw_chart(int best_i) {
   for (int c = 0; c < CHART_W; c++) {
     uint16_t *buf = ili9341_spi_buffer;
     bool in_band = c >= c_lo && c <= c_hi;
-    uint16_t bg = in_band ? AC_SHADE : AC_BG;
+    uint16_t bg = in_band ? AC_SHADE : SCR_BG;
     for (int y = 0; y < CHART_H; y++) buf[y] = bg;
     // grid: SWR 3 and 4 dotted, 2:1 dashed
-    if ((c & 3) == 0) { buf[y3] = AC_GRID; buf[y4] = AC_GRID; }
+    if ((c & 3) == 0) { buf[y3] = SCR_GRID; buf[y4] = SCR_GRID; }
     if ((c & 7) < 4) buf[y2] = AC_LINE21;
     // frame
     if (c == 0 || c == CHART_W - 1)
-      for (int y = 0; y < CHART_H; y++) buf[y] = AC_GRID;
-    buf[0] = AC_GRID; buf[CHART_H - 1] = AC_GRID;
+      for (int y = 0; y < CHART_H; y++) buf[y] = SCR_GRID;
+    buf[0] = SCR_GRID; buf[CHART_H - 1] = SCR_GRID;
     // band edges, target, dip
     if (c == c_lo || c == c_hi)
-      for (int y = 0; y < CHART_H; y++) buf[y] = AC_ACCENT;
+      for (int y = 0; y < CHART_H; y++) buf[y] = SCR_ACCENT;
     if (c == c_t)
-      for (int y = 0; y < CHART_H; y++) if ((y & 7) < 4) buf[y] = AC_ACCENT;
+      for (int y = 0; y < CHART_H; y++) if ((y & 7) < 4) buf[y] = SCR_ACCENT;
     if (c == c_dip)
-      for (int y = 0; y < CHART_H; y++) buf[y] = AC_TEXT;
+      for (int y = 0; y < CHART_H; y++) buf[y] = SCR_TEXT;
     // trace
     if (ac_valid) {
       float pos = (float)c * (n - 1) / (CHART_W - 1);
@@ -275,6 +223,7 @@ static void draw_chart(int best_i) {
       float s = (i >= n - 1) ? swr_at_index(n - 1)
                              : swr_at_index(i) * (1 - t) + swr_at_index(i + 1) * t;
       int y = y_of(s);
+      if (y > CHART_H - 3) y = CHART_H - 3;   // keep SWR 1.0 above the frame
       int ya = y, yb = y;
       if (y_prev >= 0) { ya = y_prev < y ? y_prev : y; yb = y_prev < y ? y : y_prev; }
       for (int k = ya; k <= yb + 1 && k < CHART_H; k++) buf[k] = AC_TRACE;
@@ -284,13 +233,13 @@ static void draw_chart(int best_i) {
   }
 
   char buf[16];
-  ili9341_fill(CHART_X, CHART_Y + CHART_H + 2, CHART_W, FONT_STR_HEIGHT, AC_BG);
+  ili9341_fill(CHART_X, CHART_Y + CHART_H + 2, CHART_W, FONT_STR_HEIGHT, SCR_BG);
   fmt_mhz(buf, sizeof(buf), f0);
-  text(buf, CHART_X, CHART_Y + CHART_H + 2, AC_DIM, AC_BG);
+  scr_text(buf, CHART_X, CHART_Y + CHART_H + 2, SCR_DIM, SCR_BG);
   fmt_mhz(buf, sizeof(buf), f1);
-  text(buf, CHART_X + CHART_W - text_width(buf, 1), CHART_Y + CHART_H + 2, AC_DIM, AC_BG);
-  text("MHz", CHART_X + (CHART_W - text_width("MHz", 1)) / 2, CHART_Y + CHART_H + 2, AC_DIM, AC_BG);
-  text("2:1", CHART_X - 24, CHART_Y + y2 - FONT_GET_HEIGHT / 2, AC_LINE21, AC_BG);
+  scr_text(buf, CHART_X + CHART_W - scr_text_width(buf, 1), CHART_Y + CHART_H + 2, SCR_DIM, SCR_BG);
+  scr_text("MHz", CHART_X + (CHART_W - scr_text_width("MHz", 1)) / 2, CHART_Y + CHART_H + 2, SCR_DIM, SCR_BG);
+  scr_text("2:1", CHART_X - 24, CHART_Y + y2 - FONT_GET_HEIGHT / 2, AC_LINE21, SCR_BG);
 }
 
 static void draw_values(void) {
@@ -298,48 +247,52 @@ static void draw_values(void) {
   int n = points();
 
   // clear the variable areas
-  ili9341_fill(PANEL_X, BIG_Y, PANEL_W - PANEL_X, FONT_GET_HEIGHT * BIG_SCALE + 22, AC_BG);
-  ili9341_fill(PANEL_X, HINT_Y, PANEL_W - PANEL_X, KEY_Y - HINT_Y - 2, AC_BG);
+  ili9341_fill(PANEL_X, BIG_Y, PANEL_W - PANEL_X, FONT_GET_HEIGHT * BIG_SCALE + 22, SCR_BG);
+  ili9341_fill(PANEL_X, HINT_Y, PANEL_W - PANEL_X, SCR_KEY_Y - HINT_Y - 2, SCR_BG);
 
   // target row is known even without data
   fmt_mhz(a, sizeof(a), ac_target);
   chsnprintf(buf, sizeof(buf), "%s MHz", a);
-  draw_row(4, buf, AC_ACCENT);
+  draw_row(4, buf, SCR_ACCENT);
 
   if (!ac_valid || n < 2) {
-    text("measuring...", PANEL_X, BIG_Y + 20, AC_DIM, AC_BG);
-    for (int i = 0; i < 4; i++) draw_row(i, "", AC_TEXT);
+    scr_text("measuring...", PANEL_X, BIG_Y + 20, SCR_DIM, SCR_BG);
+    for (int i = 0; i < 4; i++) draw_row(i, "", SCR_TEXT);
     draw_chart(-1);
     return;
   }
 
-  // best SWR over the whole sweep
+  // best and worst SWR over the whole sweep
   int best_i = 0;
-  float best = swr_at_index(0);
+  float best = swr_at_index(0), worst = best;
   for (int i = 1; i < n; i++) {
     float s = swr_at_index(i);
     if (s < best) { best = s; best_i = i; }
+    if (s > worst) worst = s;
   }
+  // a nearly flat curve (dummy load, tuner, broadband antenna) has no dip:
+  // its minimum is just noise
+  bool flat = worst < best * 1.1f + 0.1f;
 
   // SWR at the target, large, with rating
   complexf gt = gamma_at(ac_target);
   float st = gamma_swr(gt);
   fmt_swr(buf, sizeof(buf), st);
-  int x = text_scaled(buf, PANEL_X, BIG_Y, BIG_SCALE, swr_color(st), AC_BG);
+  int x = scr_text_scaled(buf, PANEL_X, BIG_Y, BIG_SCALE, swr_color(st), SCR_BG);
   (void)x;
   int squares = st <= 1.2f ? 5 : st <= 1.5f ? 4 : st <= 2.0f ? 3 : st <= 3.0f ? 2 : 1;
   static const char *const rating[] = { "", "BAD", "POOR", "FAIR", "GOOD", "EXCELLENT" };
   int ry = BIG_Y + FONT_GET_HEIGHT * BIG_SCALE + 8;
   for (int i = 0; i < 5; i++)
-    ili9341_fill(PANEL_X + i * 16, ry, 12, 12, i < squares ? swr_color(st) : AC_KEY);
-  text(rating[squares], PANEL_X + 90, ry + 1, swr_color(st), AC_BG);
+    ili9341_fill(PANEL_X + i * 16, ry, 12, 12, i < squares ? swr_color(st) : SCR_KEY);
+  scr_text(rating[squares], PANEL_X + 90, ry + 1, swr_color(st), SCR_BG);
 
   // best SWR and where
   fmt_swr(a, sizeof(a), best);
   fmt_mhz(b2, sizeof(b2), f_at(best_i));
   bool dip_at_edge = (best_i == 0 || best_i == n - 1);
   chsnprintf(buf, sizeof(buf), "%s @ %s", a, b2);
-  draw_row(0, buf, dip_at_edge ? AC_WARN : swr_color(best));
+  draw_row(0, buf, dip_at_edge ? SCR_WARN : swr_color(best));
 
   // impedance at the target
   float r, xr;
@@ -352,11 +305,11 @@ static void draw_values(void) {
     if (r < 100.f && ax < 100.f) chsnprintf(buf, sizeof(buf), "%.1f %cj%.1f " S_OHM, r, sign, ax);
     else chsnprintf(buf, sizeof(buf), "%d %cj%d " S_OHM, (int)(r + 0.5f), sign, (int)(ax + 0.5f));
   }
-  draw_row(1, buf, AC_TEXT);
+  draw_row(1, buf, SCR_TEXT);
 
   // 2:1 bandwidth around the dip
   if (best > 2.0f) {
-    draw_row(2, "none", AC_WARN);
+    draw_row(2, "none", SCR_WARN);
   } else {
     int lo = best_i, hi = best_i;
     while (lo > 0 && swr_at_index(lo - 1) <= 2.0f) lo--;
@@ -367,7 +320,7 @@ static void draw_values(void) {
     const char *more = (lo == 0 || hi == n - 1) ? ">" : "";
     if (khz < 1000) chsnprintf(buf, sizeof(buf), "%s%d kHz", more, (int)khz);
     else chsnprintf(buf, sizeof(buf), "%s%d.%02d MHz", more, (int)(khz / 1000), (int)((khz % 1000) / 10));
-    draw_row(2, buf, AC_TEXT);
+    draw_row(2, buf, SCR_TEXT);
   }
 
   // SWR at the band edges
@@ -376,7 +329,7 @@ static void draw_values(void) {
   fmt_swr(a, sizeof(a), s_lo);
   fmt_swr(b2, sizeof(b2), s_hi);
   chsnprintf(buf, sizeof(buf), "%s  /  %s", a, b2);
-  draw_row(3, buf, AC_TEXT);
+  draw_row(3, buf, SCR_TEXT);
 
   // lengthen / shorten hint. Resonance scales about as 1/length.
   int64_t f_dip = f_at(best_i);
@@ -384,11 +337,18 @@ static void draw_values(void) {
   const char *hint;
   char detail[40];
   detail[0] = 0;
-  uint16_t hc = AC_ACCENT;
+  uint16_t hc = SCR_ACCENT;
   if (best > 3.0f) {
     hint = "NO CLEAR DIP";
-    hc = AC_WARN;
+    hc = SCR_WARN;
     chsnprintf(detail, sizeof(detail), "best SWR in sweep %s", a);
+  } else if (flat) {
+    hint = "FLAT, NO DIP";
+    hc = best <= 1.5f ? SCR_GOOD : SCR_WARN;
+    chsnprintf(detail, sizeof(detail), "SWR %s to ", a);
+    fmt_swr(b2, sizeof(b2), worst);
+    strncat(detail, b2, sizeof(detail) - strlen(detail) - 1);
+    strncat(detail, " over the sweep", sizeof(detail) - strlen(detail) - 1);
   } else if (best_i == 0) {
     hint = "SHORTEN";
     chsnprintf(detail, sizeof(detail), "dip below the sweep");
@@ -400,7 +360,7 @@ static void draw_values(void) {
     int64_t adiff = diff < 0 ? -diff : diff;
     if (adiff <= step) {
       hint = "ON TARGET";
-      hc = AC_GOOD;
+      hc = SCR_GOOD;
     } else {
       float pct = ((float)f_dip / (float)ac_target - 1.f) * 100.f;
       hint = diff < 0 ? "SHORTEN" : "LENGTHEN";
@@ -409,10 +369,10 @@ static void draw_values(void) {
                  pct < 0 ? -pct : pct, (int)dk, diff < 0 ? "low" : "high");
     }
   }
-  text_scaled(hint, PANEL_X, HINT_Y, 2, hc, AC_BG);
-  if (detail[0]) text(detail, PANEL_X, HINT_Y + 2 * FONT_GET_HEIGHT + 6, AC_DIM, AC_BG);
+  scr_text_scaled(hint, PANEL_X, HINT_Y, 2, hc, SCR_BG);
+  if (detail[0]) scr_text(detail, PANEL_X, HINT_Y + 2 * FONT_GET_HEIGHT + 6, SCR_DIM, SCR_BG);
 
-  draw_chart(best_i);
+  draw_chart(flat ? -1 : best_i);   // no dip line on a flat curve
 }
 
 // ---- band handling -------------------------------------------------------
@@ -467,7 +427,7 @@ static void move_target(int64_t f) {
 
 void antenna_process(UIEvent evt) {
   if (evt.isLeverClick() || evt.isLeverLongPress()) {
-    ui_antenna_exit();
+    ui_fullscreen_exit();
     return;
   }
   if (evt.isJog()) {
@@ -479,12 +439,17 @@ void antenna_process(UIEvent evt) {
   if (evt.isTouchPress()) {
     int x, y;
     if (!touch_position(&x, &y)) return;
-    if (y >= KEY_Y) {
-      switch (x / KEY_W) {
+    if (y < SCR_BAR_H && x >= CAL_X - 8) {
+      ui_open_calwiz(true);
+      return;
+    }
+    int key = scr_key_at(x, y);
+    if (key >= 0) {
+      switch (key) {
       case 0: select_band(ac_band - 1); break;
       case 1: select_band(ac_band + 1); break;
       case 2: move_target(((int64_t)ham_bands[ac_band].start + ham_bands[ac_band].stop) / 2); break;
-      default: ui_antenna_exit(); break;
+      default: ui_fullscreen_exit(); break;
       }
       return;
     }

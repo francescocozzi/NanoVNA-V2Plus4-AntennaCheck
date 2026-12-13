@@ -15,7 +15,7 @@ lengthen/shorten hint.
 - [x] Ham band presets (HAM BANDS menu, IARU Region 1 band edges)
 - [x] Antenna Check screen (SWR at target, dip, R+jX, 2:1 bandwidth, SWR at band edges, SWR chart)
 - [x] Lengthen/shorten hint (approximate percentage: assumes resonance ~ 1/length)
-- [ ] Guided calibration wizard
+- [x] Guided calibration wizard (OPEN, SHORT, LOAD, optional THRU, save to a slot)
 - [x] USB screenshot on the 18-bit panel
 
 ## Building

@@ -34,6 +34,8 @@
 #include <mculib/printk.hpp>
 #include "gitversion.hpp"
 #include "antenna.hpp"
+#include "calwiz.hpp"
+#include "screen.hpp"
 
 using UIHW::UIEvent;
 using UIHW::UIEventButtons;
@@ -48,7 +50,7 @@ using namespace UIActions;
 int8_t previous_marker = MARKER_INVALID;
 
 enum {
-  UI_NORMAL, UI_MENU, UI_KEYPAD, UI_USB_MODE, UI_ANTENNA
+  UI_NORMAL, UI_MENU, UI_KEYPAD, UI_USB_MODE, UI_ANTENNA, UI_CALWIZ
 };
 
 enum {
@@ -285,7 +287,8 @@ show_version(void)
   ili9341_drawstring("Compiler: " PORT_COMPILER_NAME, x, y += step);
   ili9341_drawstring("Port Info: " PORT_INFO, x, y += step);
   ili9341_drawstring("Board: " BOARD_NAME, x, y += step);
-  ili9341_drawstring("FORK TEST3 IZ7KHR - RGB666 fix", x, y += step);
+  ili9341_drawstring("Antenna Check fork by IZ7KHR:", x, y += step);
+  ili9341_drawstring("https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck", x + 10, y += step);
 
   while (true) {
     UIEvent evt = uiWaitEvent();
@@ -424,6 +427,10 @@ static UI_FUNCTION_ADV_CALLBACK(menu_calop_acb)
 }
 
 void ui_cal_collected() {
+  if (ui_mode == UI_CALWIZ) {
+    calwiz_collected();
+    return;
+  }
   ui_disabled = false;
   draw_cal_status();
   draw_menu();
@@ -982,7 +989,10 @@ const menuitem_t menu_save[] = {
   { MT_NONE, 0, NULL, NULL } // sentinel
 };
 
+static UI_FUNCTION_CALLBACK(menu_calwiz_cb);
+
 const menuitem_t menu_cal[] = {
+  { MT_CALLBACK, 0, "CAL\nWIZARD", (const void *)menu_calwiz_cb },
   { MT_SUBMENU,  0, "CALIBRATE", (const void *)menu_calop },
   { MT_SUBMENU,  0, "SAVE",  (const void *)menu_save },
   { MT_ADV_CALLBACK, 0, "RESET", (const void *)menu_cal2_acb },
@@ -1233,16 +1243,44 @@ const menuitem_t menu_config[] = {
   { MT_NONE, 0, NULL, NULL } // sentinel
 };
 
-static UI_FUNCTION_CALLBACK(menu_antenna_cb)
+// Full-screen pages (Antenna Check, calibration wizard) take over the display.
+static void open_fullscreen(int mode)
 {
-  (void)evt; (void)item; (void)data;
-  ui_mode = UI_ANTENNA;
+  ui_mode = mode;
   // we may be inside draw_all_cells() (it processes events between cells):
   // stop it before it draws over the new screen
   plot_cancel();
   area_width = AREA_WIDTH_NORMAL;
   area_height = AREA_HEIGHT_NORMAL;
+}
+
+static UI_FUNCTION_CALLBACK(menu_antenna_cb)
+{
+  (void)evt; (void)item; (void)data;
+  open_fullscreen(UI_ANTENNA);
   antenna_enter();
+}
+
+void ui_open_calwiz(bool to_antenna)
+{
+  open_fullscreen(UI_CALWIZ);
+  calwiz_enter(to_antenna);
+}
+
+static UI_FUNCTION_CALLBACK(menu_calwiz_cb)
+{
+  (void)evt; (void)item; (void)data;
+  ui_open_calwiz(false);
+}
+
+void ui_calwiz_exit(bool to_antenna)
+{
+  if (to_antenna) {
+    ui_mode = UI_ANTENNA;
+    antenna_enter();
+  } else {
+    ui_fullscreen_exit();
+  }
 }
 
 bool ui_antenna_active(void)
@@ -1250,8 +1288,45 @@ bool ui_antenna_active(void)
   return ui_mode == UI_ANTENNA;
 }
 
+bool ui_fullscreen_active(void)
+{
+  return ui_mode == UI_ANTENNA || ui_mode == UI_CALWIZ;
+}
+
+int64_t ui_get_sweep(int type) { return get_sweep_frequency(type); }
+int  ui_sweep_points(void)     { return sweep_points; }
+void ui_cal_reset(void)        { cal_reset(); }
+void ui_cal_done(void)         { cal_done(); }
+int  ui_caldata_save(int slot) { return caldata_save(slot); }
+
+void ui_cal_collect(int type)
+{
+  enable_refresh(true);   // a paused sweep would never finish collecting
+  cal_collect(type);
+}
+
+void ui_cal_abort(void)
+{
+  if (caldata_recall(0) != 0)
+    cal_reset();
+  cal_abort();   // after the recall, which replaces the measurement mode
+}
+
+int ui_cal_state(void)
+{
+  if (!(cal_status & CALSTAT_APPLY))
+    return 0;
+  if (cal_status & CALSTAT_INTERPOLATED) {
+    const properties_t *ref = caldata_reference();
+    if (ref && (get_sweep_frequency(ST_START) < ref->startFreqHz() ||
+                get_sweep_frequency(ST_STOP) > ref->stopFreqHz()))
+      return 2;
+  }
+  return 1;
+}
+
 // Back to the classic screen with the main menu open.
-void ui_antenna_exit(void)
+void ui_fullscreen_exit(void)
 {
   ui_mode = UI_NORMAL;
   redraw_frame();
@@ -2299,6 +2374,9 @@ ui_process(UIEvent evt)
     break;
   case UI_ANTENNA:
     antenna_process(evt);
+    break;
+  case UI_CALWIZ:
+    calwiz_process(evt);
     break;
   case UI_USB_MODE:
     if(evt.isLeverLongPress()) {

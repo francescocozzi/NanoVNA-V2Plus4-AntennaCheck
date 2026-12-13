@@ -1,0 +1,49 @@
+#pragma once
+/*
+ * Shared helpers for the full-screen pages (Antenna Check, calibration
+ * wizard) of the NanoVNA V2 Plus4 firmware.
+ * Copyright (C) 2026 Francesco Cozzi IZ7KHR
+ * GPL v3 or later, see COPYING.
+ */
+#include <stdint.h>
+#include "ili9341.hpp"
+
+// ---- colours -------------------------------------------------------------
+#define SCR_BG        RGB565(  0,   0,   0)
+#define SCR_BAR       RGB565( 28,  28,  28)
+#define SCR_KEY       RGB565( 45,  45,  45)
+#define SCR_TEXT      RGB565(235, 235, 235)
+#define SCR_DIM       RGB565(150, 150, 150)
+#define SCR_ACCENT    RGB565(255, 200,   0)
+#define SCR_GOOD      RGB565( 60, 220, 120)
+#define SCR_WARN      RGB565(255, 140,   0)
+#define SCR_BAD       RGB565(255,  60,  60)
+#define SCR_GRID      RGB565( 70,  70,  70)
+
+// ---- layout (480x320 landscape) ------------------------------------------
+#define SCR_BAR_H     24
+#define SCR_KEY_Y     284
+#define SCR_KEY_H     36
+#define SCR_KEY_W     120
+#define SCR_KEYS      4
+
+int  scr_text_width(const char *s, int scale);
+void scr_text(const char *s, int x, int y, uint16_t fg, uint16_t bg);
+// Scaled text drawn one font row at a time (fits the SPI buffer at any scale).
+int  scr_text_scaled(const char *s, int x, int y, int scale, uint16_t fg, uint16_t bg);
+// Soft key i (0..3) along the bottom. An empty label draws an empty slot.
+void scr_key(int i, const char *label, bool primary);
+// Index of the soft key under (x, y), or -1.
+int  scr_key_at(int x, int y);
+// Top bar with a title on the left.
+void scr_bar(const char *title);
+
+// ---- provided by ui.cpp (only ui.cpp may call into main2.cpp) -------------
+bool    ui_fullscreen_active(void);
+void    ui_fullscreen_exit(void);       // back to the classic screen, menu open
+void    ui_set_sweep_range(int64_t start, int64_t stop);
+int64_t ui_get_sweep(int type);         // ST_START, ST_STOP, ...
+int64_t ui_frequency_at(int index);
+void    ui_cal_collect(int type);       // CAL_OPEN, ...; result via calwiz_collected()
+void    ui_cal_done(void);
+int     ui_caldata_save(int slot);      // 0 on success

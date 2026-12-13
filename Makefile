@@ -11,6 +11,8 @@ DEVICE          = gd32f303cc_nofpu
 
 OBJS += $(BOARDNAME)/board.o \
     antenna.o \
+    screen.o \
+    calwiz.o \
     Font5x7.o \
     Font7x13b.o \
     command_parser.o \

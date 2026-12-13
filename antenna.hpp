@@ -24,8 +24,5 @@ void antenna_on_sweep(void);
 // Touch and jog events while the screen is shown.
 void antenna_process(UIHW::UIEvent evt);
 
-// Provided by ui.cpp (only ui.cpp may call into main2.cpp)
+// Provided by ui.cpp
 bool ui_antenna_active(void);
-void ui_antenna_exit(void);
-void ui_set_sweep_range(int64_t start, int64_t stop);
-int64_t ui_frequency_at(int index);
