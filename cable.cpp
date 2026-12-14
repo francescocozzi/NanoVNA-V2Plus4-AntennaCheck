@@ -33,6 +33,7 @@
 #include "antenna.hpp"
 #include "calwiz.hpp"
 #include "screen.hpp"
+#include "lang.hpp"
 #include "keypad.hpp"
 #include <mculib/printf.hpp>
 
@@ -172,9 +173,9 @@ static void start_sweep(int64_t lo, int64_t hi, uint8_t phase) {
 static void cc_draw_big(void) {
   char buf[24];
   ili9341_fill(0, SCR_BAR_H, LCD_WIDTH, ROW_Y0 - SCR_BAR_H - 2, SCR_BG);
-  scr_text("LENGTH", X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
+  scr_text(T_LENGTH, X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
   if (!cc_have_line) {
-    scr_text(cc_phase == CC_IDLE ? "press MEASURE" : "measuring...", X0, BIG_Y + 20, SCR_DIM, SCR_BG);
+    scr_text(cc_phase == CC_IDLE ? T_PRESS_MEASURE : T_MEASURING, X0, BIG_Y + 20, SCR_DIM, SCR_BG);
     return;
   }
   const line_t *L = &cc_line;
@@ -184,14 +185,14 @@ static void cc_draw_big(void) {
   int x = scr_text_scaled(buf, X0, BIG_Y, 5, c, SCR_BG);
   scr_text_scaled("m", x + 6, BIG_Y + 5 * FONT_GET_HEIGHT - 2 * FONT_GET_HEIGHT, 2, SCR_DIM, SCR_BG);
   const char *st; uint16_t sc;
-  if (L->aliased)    { st = "TOO LONG";     sc = SCR_BAD; }
-  else if (loaded)   { st = "LOADED END";   sc = SCR_WARN; }
-  else if (L->shorted) { st = "SHORTED END"; sc = SCR_ACCENT; }
-  else               { st = "OPEN END";     sc = SCR_GOOD; }
+  if (L->aliased)    { st = T_TOO_LONG;     sc = SCR_BAD; }
+  else if (loaded)   { st = T_LOADED_END;   sc = SCR_WARN; }
+  else if (L->shorted) { st = T_SHORTED_END; sc = SCR_ACCENT; }
+  else               { st = T_OPEN_END;     sc = SCR_GOOD; }
   scr_text_scaled(st, LCD_WIDTH - 8 - scr_text_width(st, 2), BIG_Y + 4, 2, sc, SCR_BG);
-  const char *hint = L->aliased ? "over about 500 m" :
-                     loaded ? "far end absorbs: not reliable" :
-                     L->shorted ? "short at the far end" : "";
+  const char *hint = L->aliased ? T_OVER_500M :
+                     loaded ? T_FAR_END_ABSORBS :
+                     L->shorted ? T_SHORT_AT_FAR_END : "";
   scr_text(hint, LCD_WIDTH - 8 - scr_text_width(hint, 1), BIG_Y + 40, SCR_DIM, SCR_BG);
 }
 
@@ -199,27 +200,27 @@ static void cc_draw_rows(void) {
   char buf[40], a[16];
   chsnprintf(buf, sizeof(buf), "%s  VF %d.%02d", coaxes[cc_coax].name,
              coaxes[cc_coax].vf / 1000, (coaxes[cc_coax].vf % 1000 + 5) / 10);
-  row(0, "COAX", buf, SCR_ACCENT);
+  row(0, T_COAX, buf, SCR_ACCENT);
   if (cc_have_line) chsnprintf(buf, sizeof(buf), "%.1f ns", cc_line.delay_ns);
   else chsnprintf(buf, sizeof(buf), "-");
-  row(1, "DELAY (ONE WAY)", buf, SCR_TEXT);
-  if (cc_have_line) chsnprintf(buf, sizeof(buf), "%s", cc_line.mag < 0.3f ? "loaded (antenna or load?)" :
-                                                       cc_line.shorted ? "shorted" : "open");
+  row(1, T_DELAY_ONE_WAY, buf, SCR_TEXT);
+  if (cc_have_line) chsnprintf(buf, sizeof(buf), "%s", cc_line.mag < 0.3f ? T_LOADED_Q :
+                                                       cc_line.shorted ? T_SHORTED : T_OPEN_LC);
   else chsnprintf(buf, sizeof(buf), "-");
-  row(2, "FAR END", buf, SCR_TEXT);
+  row(2, T_FAR_END, buf, SCR_TEXT);
   int b = antenna_band();
-  chsnprintf(a, sizeof(a), "LOSS ON %s", ham_bands[b].name);
+  chsnprintf(a, sizeof(a), T_LOSS_ON_FMT, ham_bands[b].name);
   bool ok = cc_loss_band == b && cc_have_line && cc_line.mag >= 0.3f;
-  if (ok && cc_loss < 0.05f) chsnprintf(buf, sizeof(buf), "< 0.05 dB, too small to read");
-  else if (ok) chsnprintf(buf, sizeof(buf), "%.2f dB%s", cc_loss, cc_loss_nocal ? "  (no cal)" : "");
-  else chsnprintf(buf, sizeof(buf), cc_phase == CC_LOSS ? "measuring..." : "-");
+  if (ok && cc_loss < 0.05f) chsnprintf(buf, sizeof(buf), T_LOSS_TOO_SMALL);
+  else if (ok) chsnprintf(buf, sizeof(buf), "%.2f dB%s", cc_loss, cc_loss_nocal ? "  (" T_NO_CAL_SHORT ")" : "");
+  else chsnprintf(buf, sizeof(buf), cc_phase == CC_LOSS ? T_MEASURING : "-");
   row(3, a, buf, ok && cc_loss_nocal ? SCR_WARN : SCR_ACCENT);
   float m = cc_have_line ? length_m(&cc_line, vf()) : 0;
   if (ok && m >= 1.f && cc_loss >= 0.05f) chsnprintf(buf, sizeof(buf), "%.2f dB", cc_loss * 100.f / m);
   else chsnprintf(buf, sizeof(buf), "-");
-  row(4, "LOSS PER 100 m", buf, SCR_TEXT);
+  row(4, T_LOSS_PER_100M, buf, SCR_TEXT);
   ili9341_fill(0, ROW_Y0 + 5 * ROW_H, LCD_WIDTH, SCR_KEY_Y - ROW_Y0 - 5 * ROW_H, SCR_BG);
-  scr_text("Jog: band for the loss. Press: measure.", X0, ROW_Y0 + 5 * ROW_H + 2, SCR_DIM, SCR_BG);
+  scr_text(T_CABLE_HINT, X0, ROW_Y0 + 5 * ROW_H + 2, SCR_DIM, SCR_BG);
 }
 
 // ---- loss table ----------------------------------------------------------------
@@ -236,7 +237,7 @@ static void tbl_draw_cell(int i) {
   scr_text_scaled(ham_bands[i].name, x + X0, y + (TBL_H - 2 * FONT_GET_HEIGHT) / 2, 2, SCR_TEXT, SCR_BG);
   int ty = y + 4;
   if (i == tbl_i && tbl_state[i] == 0) {
-    scr_text("measuring...", x + 100, ty, SCR_ACCENT, SCR_BG);
+    scr_text(T_MEASURING, x + 100, ty, SCR_ACCENT, SCR_BG);
     return;
   }
   if (tbl_state[i] == 0) return;
@@ -245,7 +246,7 @@ static void tbl_draw_cell(int i) {
   else chsnprintf(buf, sizeof(buf), "%.2f dB", tbl_loss[i]);
   scr_text(buf, x + 100, ty, tbl_state[i] == 2 ? SCR_WARN : SCR_ACCENT, SCR_BG);
   float m = cc_have_line ? length_m(&cc_line, vf()) : 0;
-  if (tbl_state[i] == 2) chsnprintf(buf, sizeof(buf), "no cal");
+  if (tbl_state[i] == 2) chsnprintf(buf, sizeof(buf), T_NO_CAL_SHORT);
   else if (m >= 1.f && !tiny) chsnprintf(buf, sizeof(buf), "%.1f /100 m", tbl_loss[i] * 100.f / m);
   else buf[0] = 0;
   scr_text(buf, x + 100, ty + 15, SCR_DIM, SCR_BG);
@@ -259,15 +260,15 @@ static void tbl_start_band(int i) {
 
 // ---- page ----------------------------------------------------------------------
 static void cc_keys(void) {
-  scr_key(0, "COAX", false);
-  scr_key(1, cc_table_view ? "CABLE" : "TABLE", false);
-  scr_key(2, cc_table_view ? "AGAIN" : "MEASURE", true);
-  scr_key(3, "MENU", false);
+  scr_key(0, T_COAX, false);
+  scr_key(1, cc_table_view ? T_KEY_CABLE : T_KEY_TABLE, false);
+  scr_key(2, cc_table_view ? T_KEY_AGAIN : T_KEY_MEASURE, true);
+  scr_key(3, T_KEY_MENU, false);
 }
 
 static void cc_draw_all(void) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
-  scr_bar(cc_table_view ? "CABLE LOSS (ONE WAY)" : "CABLE CHECK");
+  scr_bar(cc_table_view ? T_CABLE_LOSS_TITLE : T_CABLE_CHECK_TITLE);
   scr_cal_label(LCD_WIDTH - 8);
   if (cc_table_view) {
     for (int i = 0; i < ham_bands_count; i++) tbl_draw_cell(i);
@@ -425,9 +426,9 @@ static void ct_draw_len_row(int i) {
   char buf[40], l[16];
   if (ct_len_cm > 0) {
     fmt_len(l, sizeof(l), ct_len_cm / 100.f);
-    chsnprintf(buf, sizeof(buf), "%s m   (step %s)", l, ct_step_names[ct_step]);
-  } else chsnprintf(buf, sizeof(buf), "not set   (step %s)", ct_step_names[ct_step]);
-  row(i, "LENGTH (YOURS)", buf, ct_len_cm > 0 ? SCR_TEXT : SCR_DIM);
+    chsnprintf(buf, sizeof(buf), T_LEN_STEP_FMT, l, ct_step_names[ct_step]);
+  } else chsnprintf(buf, sizeof(buf), T_LEN_NOT_SET_FMT, ct_step_names[ct_step]);
+  row(i, T_LENGTH_YOURS, buf, ct_len_cm > 0 ? SCR_TEXT : SCR_DIM);
 }
 
 static void ct_draw_body(void) {
@@ -436,61 +437,61 @@ static void ct_draw_body(void) {
   if (ct_state != CT_RESULT) {
     bool open = ct_state == CT_OPEN || ct_state == CT_OPEN_RUN;
     bool run = ct_state == CT_OPEN_RUN || ct_state == CT_SHORT_RUN;
-    scr_text(open ? "STEP 1 OF 2" : "STEP 2 OF 2", X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
-    scr_text_scaled(open ? "FAR END OPEN" : "FAR END SHORTED", X0, BIG_Y, 3,
+    scr_text(open ? T_STEP_1_OF_2 : T_STEP_2_OF_2, X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
+    scr_text_scaled(open ? T_FAR_END_OPEN : T_FAR_END_SHORTED, X0, BIG_Y, 3,
                     SCR_ACCENT, SCR_BG);
-    scr_text(open ? "Connect the cable to PORT 1 and leave its far end open."
-                  : "Now short the far end of the cable, centre to shield.",
+    scr_text(open ? T_CT_CONNECT_OPEN
+                  : T_CT_SHORT_END,
              X0, BIG_Y + 50, SCR_TEXT, SCR_BG);
-    scr_text(run ? "Measuring, keep it still..." : "Then press MEASURE.",
+    scr_text(run ? T_CT_MEASURING : T_THEN_PRESS_MEASURE,
              X0, BIG_Y + 70, run ? SCR_ACCENT : SCR_TEXT, SCR_BG);
     ct_draw_len_row(1);
-    scr_text("Your length, for the VF: tap its row to type it, or jog.", X0, ROW_Y0 + 2 * ROW_H + 4, SCR_DIM, SCR_BG);
+    scr_text(T_CT_LEN_HINT, X0, ROW_Y0 + 2 * ROW_H + 4, SCR_DIM, SCR_BG);
     return;
   }
-  scr_text("IMPEDANCE (Z0)", X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
+  scr_text(T_IMPEDANCE_Z0, X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
   if (ct_points < 3) {
-    scr_text_scaled("NO READING", X0, BIG_Y, 3, SCR_BAD, SCR_BG);
-    scr_text(ct_points < 0 ? "The far end read the same twice: check the open and the short."
-                           : "Cable too short (under about 30 cm) or too lossy.",
+    scr_text_scaled(T_NO_READING, X0, BIG_Y, 3, SCR_BAD, SCR_BG);
+    scr_text(ct_points < 0 ? T_CT_SAME_TWICE
+                           : T_CT_TOO_SHORT,
              X0, BIG_Y + 50, SCR_TEXT, SCR_BG);
   } else {
     chsnprintf(buf, sizeof(buf), "%.1f", ct_z0);
     int x = scr_text_scaled(buf, X0, BIG_Y, 5, SCR_TEXT, SCR_BG);
     scr_text_scaled(S_OHM, x + 6, BIG_Y + 5 * FONT_GET_HEIGHT - 2 * FONT_GET_HEIGHT, 2, SCR_DIM, SCR_BG);
-    chsnprintf(buf, sizeof(buf), "from %d points", ct_points);
+    chsnprintf(buf, sizeof(buf), T_FROM_POINTS_FMT, ct_points);
     scr_text(buf, LCD_WIDTH - 8 - scr_text_width(buf, 1), BIG_Y + 4, SCR_DIM, SCR_BG);
   }
   if (ct_vf > 0) chsnprintf(buf, sizeof(buf), "%.3f", ct_vf);
-  else chsnprintf(buf, sizeof(buf), ct_len_cm > 0 ? "-" : "set your length with the jog");
-  row(0, "VELOCITY FACTOR", buf, ct_vf > 0 ? SCR_ACCENT : SCR_DIM);
+  else chsnprintf(buf, sizeof(buf), ct_len_cm > 0 ? "-" : T_SET_YOUR_LENGTH);
+  row(0, T_VELOCITY_FACTOR, buf, ct_vf > 0 ? SCR_ACCENT : SCR_DIM);
   ct_draw_len_row(1);
   float d = ct_delay();
   if (d > 0) chsnprintf(buf, sizeof(buf), "%.1f ns", d);
   else chsnprintf(buf, sizeof(buf), "-");
-  row(2, "DELAY (ONE WAY)", buf, SCR_TEXT);
+  row(2, T_DELAY_ONE_WAY, buf, SCR_TEXT);
   if (d > 0) chsnprintf(buf, sizeof(buf), "%.2f m", d * 1e-9f * C_MPS);
   else chsnprintf(buf, sizeof(buf), "-");
-  row(3, "ELECTRICAL LENGTH", buf, SCR_TEXT);
-  scr_text("USE VF: this VF becomes Cable Check's Custom coax.", X0, ROW_Y0 + 4 * ROW_H + 6, SCR_DIM, SCR_BG);
+  row(3, T_ELECTRICAL_LENGTH, buf, SCR_TEXT);
+  scr_text(T_CT_USE_VF_HINT, X0, ROW_Y0 + 4 * ROW_H + 6, SCR_DIM, SCR_BG);
 }
 
 static void ct_keys(void) {
   if (ct_state == CT_RESULT) {
-    scr_key(0, ct_vf > 0 ? "USE VF" : "", false);
+    scr_key(0, ct_vf > 0 ? T_KEY_USE_VF : "", false);
     scr_key(1, "", false);
-    scr_key(2, "AGAIN", true);
+    scr_key(2, T_KEY_AGAIN, true);
   } else {
-    scr_key(0, ct_state >= CT_SHORT ? "BACK" : "", false);
+    scr_key(0, ct_state >= CT_SHORT ? T_KEY_BACK : "", false);
     scr_key(1, "", false);
-    scr_key(2, "MEASURE", true);
+    scr_key(2, T_KEY_MEASURE, true);
   }
-  scr_key(3, "MENU", false);
+  scr_key(3, T_KEY_MENU, false);
 }
 
 static void ct_draw_all(void) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
-  scr_bar("COAX TEST");
+  scr_bar(T_COAX_TEST_TITLE);
   scr_cal_label(LCD_WIDTH - 8);
   ct_draw_body();
   ct_keys();
@@ -616,7 +617,7 @@ void coax_process(UIEvent evt) {
   // a tap on the LENGTH (YOURS) row: type it (not while measuring)
   if (scr_key_at(x, y) < 0 && y >= ROW_Y0 + ROW_H && y < ROW_Y0 + 2 * ROW_H &&
       ct_state != CT_OPEN_RUN && ct_state != CT_SHORT_RUN) {
-    keypad_open("YOUR CABLE LENGTH", "m", 2, 1, 65535, ct_len_cm, len_typed);
+    keypad_open(T_YOUR_CABLE_LENGTH, "m", 2, 1, 65535, ct_len_cm, len_typed);
     return;
   }
   switch (scr_key_at(x, y)) {
@@ -627,7 +628,7 @@ void coax_process(UIEvent evt) {
       if (v > 1000) v = 1000;
       coaxes[CUSTOM].vf = (uint16_t)v;
       cc_coax = CUSTOM;
-      scr_text("Saved as Custom in Cable Check.", X0,
+      scr_text(T_SAVED_AS_CUSTOM, X0,
                ROW_Y0 + 5 * ROW_H + 6, SCR_GOOD, SCR_BG);
     } else if (ct_state == CT_SHORT) {
       ct_set_state(CT_OPEN);

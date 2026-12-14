@@ -24,6 +24,7 @@
 #include "ui.hpp"
 #include "calwiz.hpp"
 #include "screen.hpp"
+#include "lang.hpp"
 #include <mculib/printf.hpp>
 
 using UIHW::UIEvent;
@@ -34,17 +35,17 @@ enum { CW_INTRO, CW_STEP, CW_DONE };
 static const uint8_t cw_types[CW_STEPS] = { CAL_OPEN, CAL_SHORT, CAL_LOAD, CAL_THRU };
 static const char *const cw_names[CW_STEPS] = { "OPEN", "SHORT", "LOAD", "THRU" };
 static const char *const cw_help[CW_STEPS] = {
-  "Connect the OPEN standard to PORT 1.",
-  "Connect the SHORT standard to PORT 1.",
-  "Connect the 50 ohm LOAD to PORT 1.",
-  "Connect PORT 1 to PORT 2 with a cable.",
+  T_CONNECT_OPEN,
+  T_CONNECT_SHORT,
+  T_CONNECT_LOAD,
+  T_CONNECT_THRU,
 };
 
 typedef struct { uint32_t start, stop; const char *name; } cw_range_t;
 static const cw_range_t cw_ranges[] = {
-  {       0,         0, "CURRENT SWEEP" },
+  {       0,         0, T_CURRENT_SWEEP },
   { 1800000,  54000000, "HF + 6 m" },
-  { 1800000, 450000000, "ALL HAM BANDS" },
+  { 1800000, 450000000, T_ALL_HAM_BANDS },
 };
 #define CW_RANGES (int)(sizeof(cw_ranges) / sizeof(cw_ranges[0]))
 
@@ -75,7 +76,7 @@ static void clear_body(void) {
 }
 
 static void draw_bar(const char *right) {
-  scr_bar("CALIBRATION WIZARD");
+  scr_bar(T_CALWIZ_TITLE);
   if (right) scr_text(right, LCD_WIDTH - 8 - scr_text_width(right, 1), 7, SCR_TEXT, SCR_BAR);
 }
 
@@ -154,41 +155,41 @@ static void draw_intro(void) {
   char buf[40];
   draw_bar(NULL);
   clear_body();
-  scr_text("RANGE TO CALIBRATE", X0, 36, SCR_DIM, SCR_BG);
+  scr_text(T_RANGE_TO_CALIBRATE, X0, 36, SCR_DIM, SCR_BG);
   range_text(buf, sizeof(buf));
   scr_text_scaled(buf, X0, 54, 2, SCR_TEXT, SCR_BG);
-  chsnprintf(buf, sizeof(buf), "%s, %d points", cw_ranges[cw_range].name, ui_sweep_points());
+  chsnprintf(buf, sizeof(buf), T_RANGE_POINTS_FMT, cw_ranges[cw_range].name, ui_sweep_points());
   scr_text(buf, X0, 84, SCR_ACCENT, SCR_BG);
   static const char *const lines[] = {
-    "You will measure OPEN, SHORT and LOAD on PORT 1, then THRU",
-    "between PORT 1 and PORT 2. THRU is optional: antennas only",
-    "need PORT 1.",
+    T_CW_INTRO1,
+    T_CW_INTRO2,
+    T_CW_INTRO3,
     "",
-    "Starting clears the calibration in use. CANCEL during the",
-    "steps reloads the one saved in slot 0.",
-    "RANGE: HF + 6 m or ALL HAM BANDS let Antenna Check reuse one",
-    "calibration on every band.",
+    T_CW_INTRO4,
+    T_CW_INTRO5,
+    T_CW_INTRO6,
+    T_CW_INTRO7,
   };
   for (unsigned i = 0; i < sizeof(lines) / sizeof(lines[0]); i++)
     scr_text(lines[i], X0, 112 + i * 20, SCR_TEXT, SCR_BG);
-  draw_keys("CANCEL", "RANGE", "", "START");
+  draw_keys(T_KEY_CANCEL, T_KEY_RANGE, "", T_KEY_START);
 }
 
 static void draw_step(void) {
   char buf[16];
-  chsnprintf(buf, sizeof(buf), "STEP %d OF %d", cw_step + 1, CW_STEPS);
+  chsnprintf(buf, sizeof(buf), T_STEP_OF_FMT, cw_step + 1, CW_STEPS);
   draw_bar(buf);
   clear_body();
   draw_strip();
   scr_text_scaled(cw_names[cw_step], X0, BIG_Y, 4, SCR_ACCENT, SCR_BG);
-  scr_text_scaled(cw_step == 3 ? "PORT 1 - PORT 2" : "on PORT 1", X0, SUB_Y, 2, SCR_TEXT, SCR_BG);
+  scr_text_scaled(cw_step == 3 ? "PORT 1 - PORT 2" : T_ON_PORT1, X0, SUB_Y, 2, SCR_TEXT, SCR_BG);
   scr_text(cw_help[cw_step], X0, HELP_Y, SCR_TEXT, SCR_BG);
   if (cw_step == 3)
-    scr_text("Antennas only need PORT 1: SKIP is fine.", X0, HELP_Y + 18, SCR_DIM, SCR_BG);
-  scr_text("Then tap MEASURE or press the jog.", X0, HELP_Y + 36, SCR_DIM, SCR_BG);
+    scr_text(T_CW_SKIP_OK, X0, HELP_Y + 18, SCR_DIM, SCR_BG);
+  scr_text(T_CW_THEN_MEASURE, X0, HELP_Y + 36, SCR_DIM, SCR_BG);
   draw_ports(cw_step);
   draw_status(NULL, SCR_BG);
-  draw_keys("CANCEL", cw_step > 0 ? S_LARROW " BACK" : "", cw_step == 3 ? "SKIP" : "", "MEASURE");
+  draw_keys(T_KEY_CANCEL, cw_step > 0 ? S_LARROW " " T_KEY_BACK : "", cw_step == 3 ? T_KEY_SKIP : "", T_KEY_MEASURE);
 }
 
 static void draw_done(void) {
@@ -196,22 +197,22 @@ static void draw_done(void) {
   draw_bar(NULL);
   clear_body();
   draw_strip();
-  scr_text_scaled("DONE", X0, BIG_Y, 4, SCR_GOOD, SCR_BG);
+  scr_text_scaled(T_DONE, X0, BIG_Y, 4, SCR_GOOD, SCR_BG);
   range_text(r, sizeof(r));
-  chsnprintf(buf, sizeof(buf), "Correction is on for %s.", r);
+  chsnprintf(buf, sizeof(buf), T_CORRECTION_ON_FMT, r);
   scr_text(buf, X0, SUB_Y, SCR_TEXT, SCR_BG);
-  scr_text((cw_done_mask & (1 << 3)) ? "OPEN, SHORT, LOAD and THRU measured."
-                                     : "OPEN, SHORT and LOAD measured, THRU skipped.",
+  scr_text((cw_done_mask & (1 << 3)) ? T_CW_ALL_MEASURED
+                                     : T_CW_THRU_SKIPPED,
            X0, SUB_Y + 18, SCR_TEXT, SCR_BG);
-  scr_text("Save it to keep it after power-off: slot 0 is loaded at", X0, SUB_Y + 46, SCR_DIM, SCR_BG);
-  scr_text("power-on. Unsaved, it is lost when the sweep changes.", X0, SUB_Y + 64, SCR_DIM, SCR_BG);
+  scr_text(T_CW_SAVE1, X0, SUB_Y + 46, SCR_DIM, SCR_BG);
+  scr_text(T_CW_SAVE2, X0, SUB_Y + 64, SCR_DIM, SCR_BG);
   if (cw_saved >= 0) {
-    chsnprintf(buf, sizeof(buf), "Saved to slot %d.", cw_saved);
+    chsnprintf(buf, sizeof(buf), T_SAVED_TO_SLOT_FMT, cw_saved);
     draw_status(buf, SCR_GOOD);
-    draw_keys("", "", "", "EXIT");
+    draw_keys("", "", "", T_KEY_EXIT);
   } else {
-    draw_status(cw_saved == -2 ? "Save failed." : NULL, SCR_BAD);
-    draw_keys("EXIT", "SAVE 1", "SAVE 2", "SAVE 0");
+    draw_status(cw_saved == -2 ? T_SAVE_FAILED : NULL, SCR_BAD);
+    draw_keys(T_KEY_EXIT, T_KEY_SAVE " 1", T_KEY_SAVE " 2", T_KEY_SAVE " 0");
   }
 }
 
@@ -229,7 +230,7 @@ static void finish(void) {
 static void measure(void) {
   cw_measuring = true;
   draw_keys("", "", "", "");
-  draw_status("Measuring, keep the standard connected...", SCR_ACCENT);
+  draw_status(T_CW_MEASURING, SCR_ACCENT);
   ui_cal_collect(cw_types[cw_step]);
 }
 

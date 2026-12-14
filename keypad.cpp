@@ -23,6 +23,7 @@
 #include "ui.hpp"
 #include "keypad.hpp"
 #include "screen.hpp"
+#include "lang.hpp"
 #include <mculib/printf.hpp>
 
 using UIHW::UIEvent;
@@ -36,8 +37,8 @@ using UIHW::UIEvent;
 #define MAXLEN   10
 
 static const char *const cells[4][4] = {
-  { "7", "8", "9", "DEL" },
-  { "4", "5", "6", "CLR" },
+  { "7", "8", "9", T_KEY_DEL },
+  { "4", "5", "6", T_KEY_CLR },
   { "1", "2", "3", "."   },
   { "0", "",  "",  ""    },
 };
@@ -115,7 +116,7 @@ static void draw_entry(const char *error) {
   char a[16], b[16];
   fmt_fixed(a, sizeof(a), kp_min, kp_dec);
   fmt_fixed(b, sizeof(b), kp_max, kp_dec);
-  chsnprintf(buf, sizeof(buf), "from %s to %s %s", a, b, kp_unit);
+  chsnprintf(buf, sizeof(buf), T_FROM_TO_FMT, a, b, kp_unit);
   scr_text(buf, X0, HINT_Y, SCR_DIM, SCR_BG);
 }
 
@@ -130,16 +131,17 @@ void keypad_open(const char *title, const char *unit, int decimals,
   draw_entry(nullptr);
   for (int r = 0; r < 4; r++)
     for (int c = 0; c < 4; c++) draw_cell(r, c, false);
-  scr_key(0, "CANCEL", false);
+  scr_key(0, T_KEY_CANCEL, false);
   scr_key(1, "", false);
-  scr_key(2, "OK", true);
+  scr_key(2, T_KEY_OK, true);
   scr_key(3, "", false);
 }
 
 static void press(const char *t) {
-  if (!strcmp(t, "DEL")) {
+  // by cell, not by text: the labels are translated
+  if (t == cells[0][3]) {
     if (kp_len) kp_len--;
-  } else if (!strcmp(t, "CLR")) {
+  } else if (t == cells[1][3]) {
     kp_len = 0;
   } else if (kp_len < MAXLEN) {
     const char *dot = nullptr;
@@ -159,7 +161,7 @@ static void finish(bool ok) {
     int64_t v = parse();
     if (v < 0) { ui_keypad_closed(); return; }  // nothing typed: keep the value
     if (v < kp_min || v > kp_max) {
-      draw_entry("Out of range: see the limits, then OK again.");
+      draw_entry(T_OUT_OF_RANGE);
       return;
     }
     kp_done(v);

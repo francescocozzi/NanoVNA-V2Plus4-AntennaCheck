@@ -27,6 +27,7 @@
 #include "tune.hpp"
 #include "antenna.hpp"
 #include "screen.hpp"
+#include "lang.hpp"
 #include "keypad.hpp"
 #include <mculib/printf.hpp>
 
@@ -58,7 +59,7 @@ static uint8_t tn_skip;          // sweeps to ignore after a frequency change
 static float   tn_best;          // best SWR since the last change
 
 static const char *const row_labels[] = {
-  "R + jX", "MAGNITUDE", "PHASE", "RETURN LOSS", "Q", "SERIES",
+  "R + jX", T_MAGNITUDE, T_PHASE, T_RETURN_LOSS, "Q", T_SERIES,
 };
 #define ROWS (int)(sizeof(row_labels) / sizeof(row_labels[0]))
 
@@ -79,7 +80,7 @@ static void draw_freq(void) {
   ili9341_fill(X0, FREQ_Y, COL_X - X0 + 100, 3 * FONT_GET_HEIGHT, SCR_BG);
   int x = scr_text_scaled(buf, X0, FREQ_Y, 3, SCR_TEXT, SCR_BG);
   scr_text("MHz", x + 6, FREQ_Y + 3 * FONT_GET_HEIGHT - FONT_GET_HEIGHT, SCR_DIM, SCR_BG);
-  chsnprintf(buf, sizeof(buf), "STEP %s", tn_step_names[tn_step]);
+  chsnprintf(buf, sizeof(buf), T_STEP_FMT, tn_step_names[tn_step]);
   ili9341_fill(LCD_WIDTH - 120, FREQ_Y + 12, 112, FONT_STR_HEIGHT, SCR_BG);
   scr_text(buf, LCD_WIDTH - 8 - scr_text_width(buf, 1), FREQ_Y + 12, SCR_ACCENT, SCR_BG);
 }
@@ -115,7 +116,7 @@ static void draw_meter_frame(void) {
   static const char *const names[] = { "1", "1.5", "2", "3", "4", "5" };
   ili9341_fill(0, METER_Y - 6, LCD_WIDTH, METER_H + 30, SCR_BG);
   scr_text("SWR", METER_X, METER_Y - 18, SCR_DIM, SCR_BG);
-  scr_text("best", LCD_WIDTH - 8 - scr_text_width("best  ", 1) - 40, METER_Y - 18, SCR_DIM, SCR_BG);
+  scr_text(T_BEST, LCD_WIDTH - 8 - scr_text_width(T_BEST "  ", 1) - 40, METER_Y - 18, SCR_DIM, SCR_BG);
   for (unsigned i = 0; i < sizeof(ticks) / sizeof(ticks[0]); i++) {
     int x = meter_x(ticks[i]);
     int w = scr_text_width(names[i], 1);
@@ -139,24 +140,24 @@ static void draw_best(void) {
 
 static void draw_frame(void) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
-  scr_bar("TUNE MODE");
+  scr_bar(T_TUNE_MODE_TITLE);
   scr_cal_label(LCD_WIDTH - 8);
-  scr_text("FREQUENCY", X0, FREQ_Y - 14, SCR_DIM, SCR_BG);
-  scr_text("tap the frequency to type it", LCD_WIDTH - 8 -
-           scr_text_width("tap the frequency to type it", 1), FREQ_Y - 14, SCR_DIM, SCR_BG);
+  scr_text(T_FREQUENCY, X0, FREQ_Y - 14, SCR_DIM, SCR_BG);
+  scr_text(T_TAP_FREQ_TO_TYPE, LCD_WIDTH - 8 -
+           scr_text_width(T_TAP_FREQ_TO_TYPE, 1), FREQ_Y - 14, SCR_DIM, SCR_BG);
   scr_text("SWR", X0, SWR_Y - 14, SCR_DIM, SCR_BG);
   for (int i = 0; i < ROWS; i++)
     scr_text(row_labels[i], COL_X, ROW_Y0 + i * ROW_H, SCR_DIM, SCR_BG);
   draw_meter_frame();
   scr_key(0, "-", false);
   scr_key(1, "+", false);
-  scr_key(2, "STEP", false);
-  scr_key(3, "MENU", true);
+  scr_key(2, T_KEY_STEP, false);
+  scr_key(3, T_KEY_MENU, true);
 }
 
 static void draw_waiting(void) {
   ili9341_fill(X0, SWR_Y, COL_X - X0 - 8, SWR_SCALE * FONT_GET_HEIGHT + 24, SCR_BG);
-  scr_text("measuring...", X0, SWR_Y + 20, SCR_DIM, SCR_BG);
+  scr_text(T_MEASURING, X0, SWR_Y + 20, SCR_DIM, SCR_BG);
   for (int i = 0; i < ROWS; i++) draw_row(i, "", SCR_TEXT);
 }
 
@@ -202,7 +203,7 @@ void tune_on_sweep(void) {
   char sign = x < 0 ? '-' : '+';
   // mculib's printf ignores "%.0f": print large values as integers
   if (r > 9999.f || r < -9999.f || ax > 9999.f)
-    chsnprintf(buf, sizeof(buf), "open?");
+    chsnprintf(buf, sizeof(buf), T_OPEN_Q);
   else if (r < 100.f && ax < 100.f)
     chsnprintf(buf, sizeof(buf), "%.1f %cj%.1f " S_OHM, r, sign, ax);
   else
@@ -230,7 +231,7 @@ void tune_on_sweep(void) {
   // series reactance as an inductance or a capacitance at this frequency
   float w = 2.f * (float)M_PI * (float)tn_freq;
   if (ax < 0.5f) {
-    chsnprintf(buf, sizeof(buf), "resonant");
+    chsnprintf(buf, sizeof(buf), T_RESONANT);
   } else if (x > 0) {
     float l = x / w;
     if (l < 1e-6f) chsnprintf(buf, sizeof(buf), "L %.1f nH", l * 1e9f);
@@ -279,7 +280,7 @@ void tune_process(UIEvent evt) {
   case 3: ui_fullscreen_exit(); break;
   default:
     if (y >= FREQ_Y - 14 && y < FREQ_Y + 3 * FONT_GET_HEIGHT + 4) {
-      keypad_open("TUNE FREQUENCY", "MHz", 6, FREQUENCY_MIN, FREQUENCY_MAX, tn_freq, tune_typed);
+      keypad_open(T_TUNE_FREQUENCY, "MHz", 6, FREQUENCY_MIN, FREQUENCY_MAX, tn_freq, tune_typed);
       break;
     }
     // a tap on the meter clears the best SWR seen

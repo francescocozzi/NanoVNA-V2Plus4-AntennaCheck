@@ -26,12 +26,13 @@
 #include "chart.hpp"
 #include "antenna.hpp"
 #include "screen.hpp"
+#include "lang.hpp"
 #include <mculib/printf.hpp>
 
 using UIHW::UIEvent;
 
 enum { CH_SWR, CH_SMITH, CH_RX, CH_COUNT };
-static const char *const ch_titles[CH_COUNT] = { "SWR CHART", "SMITH CHART", "R + jX CHART" };
+static const char *const ch_titles[CH_COUNT] = { T_SWR_CHART_TITLE, T_SMITH_CHART_TITLE, T_RX_CHART_TITLE };
 static const char *const ch_names[CH_COUNT]  = { "SWR", "Smith", "R + jX" };
 
 // ---- layout --------------------------------------------------------------
@@ -102,9 +103,9 @@ static void draw_panel(void) {
   char buf[32], f[16];
   int w = AREA_X - 8;
   ili9341_fill(0, AREA_Y, w, 200, SCR_BG);
-  scr_text("MARKER", X0, AREA_Y, SCR_DIM, SCR_BG);
+  scr_text(T_MARKER, X0, AREA_Y, SCR_DIM, SCR_BG);
   if (!ch_valid) {
-    scr_text("measuring...", X0, AREA_Y + 24, SCR_DIM, SCR_BG);
+    scr_text(T_MEASURING, X0, AREA_Y + 24, SCR_DIM, SCR_BG);
     return;
   }
   complexf g = measured[0][ch_marker];
@@ -123,7 +124,7 @@ static void draw_panel(void) {
   rf_z(g, &r, &xr);
   float ax = xr < 0 ? -xr : xr;
   char sign = xr < 0 ? '-' : '+';
-  if (r > 9999.f || r < -9999.f || ax > 9999.f) chsnprintf(buf, sizeof(buf), "Z open?");
+  if (r > 9999.f || r < -9999.f || ax > 9999.f) chsnprintf(buf, sizeof(buf), "Z " T_OPEN_Q);
   else if (r < 100.f && ax < 100.f) chsnprintf(buf, sizeof(buf), "Z %.1f %cj%.1f " S_OHM, r, sign, ax);
   else chsnprintf(buf, sizeof(buf), "Z %d %cj%d " S_OHM, (int)r, sign, (int)ax);
   scr_text(buf, X0, AREA_Y + 104, SCR_TEXT, SCR_BG);
@@ -362,7 +363,7 @@ static void draw_scale(void) {
   ili9341_fill(AREA_X - 24, AREA_Y, 22, AREA_H, SCR_BG);
   ili9341_fill(AREA_X, y, AREA_W, FONT_STR_HEIGHT, SCR_BG);
   if (ch_type == CH_SMITH) {
-    scr_text("2:1 circle in green", AREA_X, y, C_LINE21, SCR_BG);
+    scr_text(T_CIRCLE_21_GREEN, AREA_X, y, C_LINE21, SCR_BG);
     return;
   }
   int n = points();
@@ -398,12 +399,12 @@ static void draw_bar(void) {
 static void draw_frame(void) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
   draw_bar();
-  scr_text("Jog: marker", X0, AREA_Y + 210, SCR_DIM, SCR_BG);
-  scr_text("Press: next chart", X0, AREA_Y + 226, SCR_DIM, SCR_BG);
-  scr_key(0, S_LARROW " BAND", false);
-  scr_key(1, "BAND " S_RARROW, false);
-  scr_key(2, "CHART", true);
-  scr_key(3, "MENU", false);
+  scr_text(T_JOG_MARKER, X0, AREA_Y + 210, SCR_DIM, SCR_BG);
+  scr_text(T_PRESS_NEXT_CHART, X0, AREA_Y + 226, SCR_DIM, SCR_BG);
+  scr_key(0, S_LARROW " " T_KEY_BAND, false);
+  scr_key(1, T_KEY_BAND " " S_RARROW, false);
+  scr_key(2, T_KEY_CHART, true);
+  scr_key(3, T_KEY_MENU, false);
 }
 
 static void select_band(int b) {

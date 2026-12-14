@@ -11,3 +11,4 @@ board_*/*.o
 mculib/*.o
 __pycache__/
 *.d
+lang.hpp

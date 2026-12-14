@@ -8,6 +8,7 @@
  * (at your option) any later version. See COPYING.
  */
 #include "screen.hpp"
+#include "lang.hpp"
 #include "calwiz.hpp"
 #include "Font.h"
 #include "plot.hpp"
@@ -131,10 +132,12 @@ void fmt_swr(char *buf, int len, float s) {
 }
 
 void scr_rating(int x, int y, float st) {
-  static const char *const rating[] = { "", "BAD", "POOR", "FAIR", "GOOD", "EXCELLENT" };
+  static const char *const rating[] = { "", T_RATING_BAD, T_RATING_POOR, T_RATING_FAIR, T_RATING_GOOD, T_RATING_EXCELLENT };
   int squares = st <= 1.2f ? 5 : st <= 1.5f ? 4 : st <= 2.0f ? 3 : st <= 3.0f ? 2 : 1;
   uint16_t c = swr_color(st);
-  ili9341_fill(x, y, 90 + scr_text_width("EXCELLENT", 1), 12, SCR_BG);
+  int w = 0;   // the widest word depends on the language
+  for (int i = 1; i <= 5; i++) { int t = scr_text_width(rating[i], 1); if (t > w) w = t; }
+  ili9341_fill(x, y, 90 + w, 12, SCR_BG);
   for (int i = 0; i < 5; i++)
     ili9341_fill(x + i * 16, y, 12, 12, i < squares ? c : SCR_KEY);
   scr_text(rating[squares], x + 90, y + 1, c, SCR_BG);
@@ -142,8 +145,10 @@ void scr_rating(int x, int y, float st) {
 
 void scr_cal_label(int right) {
   int st = ui_cal_state();
-  const char *s = st == 1 ? "CAL OK" : st == 2 ? "CAL RANGE" : "NO CAL";
-  int w = scr_text_width("CAL RANGE", 1);
+  const char *s = st == 1 ? T_CAL_OK : st == 2 ? T_CAL_RANGE : T_NO_CAL;
+  int w = scr_text_width(T_CAL_RANGE, 1), t;   // widest of the three, per language
+  if ((t = scr_text_width(T_CAL_OK, 1)) > w) w = t;
+  if ((t = scr_text_width(T_NO_CAL, 1)) > w) w = t;
   ili9341_fill(right - w, 4, w, SCR_BAR_H - 8, SCR_BAR);
   scr_text(s, right - scr_text_width(s, 1), 7, st == 1 ? SCR_GOOD : SCR_WARN, SCR_BAR);
 }

@@ -25,6 +25,7 @@
 #include "antenna.hpp"
 #include "calwiz.hpp"
 #include "screen.hpp"
+#include "lang.hpp"
 #include <mculib/printf.hpp>
 
 using UIHW::UIEvent;
@@ -84,7 +85,7 @@ static void draw_row(int r) {
   int ty = y + (ROW_H - FONT_GET_HEIGHT) / 2;
   char buf[40], a[12], f[12];
   if (res->state == R_SCANNING) {
-    scr_text("scanning...", VALUE_X, ty, SCR_ACCENT, bg);
+    scr_text(T_SCANNING, VALUE_X, ty, SCR_ACCENT, bg);
     return;
   }
   if (res->state != R_DONE) return;
@@ -95,17 +96,17 @@ static void draw_row(int r) {
     ili9341_fill(RATE_X + i * 16, ty, 12, 12, i < squares ? c : SCR_KEY);
   fmt_swr(a, sizeof(a), s);
   fmt_mhz(f, sizeof(f), (int64_t)res->freq_khz * 1000);
-  const char *edge = (res->flags & F_EDGE_LOW) ? " " S_LARROW " edge" :
-                     (res->flags & F_EDGE_HIGH) ? " " S_RARROW " edge" : "";
+  const char *edge = (res->flags & F_EDGE_LOW) ? " " S_LARROW " " T_EDGE :
+                     (res->flags & F_EDGE_HIGH) ? " " S_RARROW " " T_EDGE : "";
   chsnprintf(buf, sizeof(buf), "%s @ %s%s", a, f, edge);
   scr_text(buf, VALUE_X, ty, c, bg);
   if (res->flags & F_NO_CAL)
-    scr_text("no cal", LCD_WIDTH - 8 - scr_text_width("no cal", 1), ty, SCR_WARN, bg);
+    scr_text(T_NO_CAL_SHORT, LCD_WIDTH - 8 - scr_text_width(T_NO_CAL_SHORT, 1), ty, SCR_WARN, bg);
 }
 
 static void draw_bar(void) {
   char buf[32];
-  scr_bar("MULTI-BAND SCAN");
+  scr_bar(T_SCAN_TITLE);
   if (sc_current >= 0)
     chsnprintf(buf, sizeof(buf), "%s  %d/%d", groups[sc_group].name, sc_current + 1, rows());
   else
@@ -118,10 +119,10 @@ static void draw_all(void) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
   draw_bar();
   for (int r = 0; r < rows(); r++) draw_row(r);
-  scr_key(0, "GROUP", false);
-  scr_key(1, "SCAN", false);
-  scr_key(2, "OPEN", true);
-  scr_key(3, "MENU", false);
+  scr_key(0, T_KEY_GROUP, false);
+  scr_key(1, T_KEY_SCAN, false);
+  scr_key(2, T_KEY_OPEN, true);
+  scr_key(3, T_KEY_MENU, false);
 }
 
 // ---- scanning --------------------------------------------------------------

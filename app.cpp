@@ -35,6 +35,7 @@
 #include "cable.hpp"
 #include "keypad.hpp"
 #include "screen.hpp"
+#include "lang.hpp"
 
 using UIHW::UIEvent;
 using UIHW::UIEventButtons;
@@ -83,9 +84,9 @@ bool touch_position(int *x, int *y)
 
 static void touch_corner(bool lower_right, uint16_t *tx, uint16_t *ty) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
-  scr_bar("TOUCH CALIBRATION");
-  const char *msg = lower_right ? "Touch the corner at the LOWER RIGHT"
-                                : "Touch the corner at the UPPER LEFT";
+  scr_bar(T_TOUCH_CAL_TITLE);
+  const char *msg = lower_right ? T_TOUCH_LOWER_RIGHT
+                                : T_TOUCH_UPPER_LEFT;
   scr_text(msg, (LCD_WIDTH - scr_text_width(msg, 1)) / 2, LCD_HEIGHT / 2, SCR_TEXT, SCR_BG);
   if (lower_right) {
     ili9341_fill(LCD_WIDTH - 3, LCD_HEIGHT - 32, 3, 32, SCR_ACCENT);
@@ -132,27 +133,27 @@ static void info_screen(const char *title) {
 static void show_version(void)
 {
   uiDisableProcessing();
-  info_screen("ABOUT");
+  info_screen(T_ABOUT_TITLE);
   int x = 8, y = SCR_BAR_H + 8;
   uint32_t *deviceID = (uint32_t *)0x1FFFF7E8;
   char buf[64];
-  scr_text_scaled("Antenna Check", x, y, 2, SCR_ACCENT, SCR_BG);
+  scr_text_scaled(T_ANTENNA_CHECK, x, y, 2, SCR_ACCENT, SCR_BG);
   y += 2 * FONT_GET_HEIGHT + 8;
   static const char *const lines[] = {
-    "Firmware for the NanoVNA V2 Plus4 by IZ7KHR, GPL v3.",
+    T_ABOUT_LINE1,
     "https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck",
-    "Based on the NanoVNA V2 firmware: edy555 et al., OwOComm.",
-    "Screens inspired by NanoVNA-DipStick (HamRadioDude).",
+    T_ABOUT_LINE2,
+    T_ABOUT_LINE3,
     "",
-    "Version: " GITVERSION,
-    "Build time: " __DATE__ " " __TIME__,
-    "Board: " BOARD_NAME,
+    T_VERSION_LABEL GITVERSION,
+    T_BUILD_TIME_LABEL __DATE__ " " __TIME__,
+    T_BOARD_LABEL BOARD_NAME,
   };
   for (unsigned i = 0; i < sizeof(lines) / sizeof(lines[0]); i++, y += FONT_STR_HEIGHT + 5)
     ili9341_drawstring(lines[i], x, y);
   chsnprintf(buf, sizeof(buf), "SN: %08x-%08x-%08x", deviceID[0], deviceID[1], deviceID[2]);
   ili9341_drawstring(buf, x, y);
-  scr_text("Touch the screen or press the jog to go back.", x, SCR_KEY_Y + 8, SCR_DIM, SCR_BG);
+  scr_text(T_TOUCH_TO_GO_BACK, x, SCR_KEY_Y + 8, SCR_DIM, SCR_BG);
   wait_touch_or_click();
   uiEnableProcessing();
 }
@@ -160,7 +161,7 @@ static void show_version(void)
 void show_dmesg(void)
 {
   uiDisableProcessing();
-  info_screen("MESSAGES");
+  info_screen(T_MESSAGES_TITLE);
   const int maxLines = 22;
   const char *msg = dmesg();
   const char *end = msg + strlen(msg);
@@ -197,20 +198,20 @@ void show_message(const char *title, const char *message, int fg, int bg)
 void ui_enter_bootload(void)
 {
   uiDisableProcessing();
-  info_screen("FIRMWARE UPDATE");
-  ili9341_drawstring("Device Firmware Update (DFU) mode.", 8, SCR_BAR_H + 12);
-  ili9341_drawstring("Load the new firmware with bootload_firmware.py.", 8, SCR_BAR_H + 30);
-  ili9341_drawstring("To leave, switch the instrument off and on again.", 8, SCR_BAR_H + 48);
+  info_screen(T_FW_UPDATE_TITLE);
+  ili9341_drawstring(T_DFU_LINE1, 8, SCR_BAR_H + 12);
+  ili9341_drawstring(T_DFU_LINE2, 8, SCR_BAR_H + 30);
+  ili9341_drawstring(T_DFU_LINE3, 8, SCR_BAR_H + 48);
   UIActions::enterBootload();
 }
 
 void ui_mode_usb(void)
 {
   usb_mode = true;
-  info_screen("USB MODE");
-  scr_text_scaled("USB MODE", 8, 80, 4, SCR_ACCENT, SCR_BG);
-  ili9341_drawstring("A program on the PC is controlling the instrument.", 8, 150);
-  ili9341_drawstring("Hold the jog pressed to reconnect USB.", 8, 168);
+  info_screen(T_USB_MODE);
+  scr_text_scaled(T_USB_MODE, 8, 80, 4, SCR_ACCENT, SCR_BG);
+  ili9341_drawstring(T_USB_LINE1, 8, 150);
+  ili9341_drawstring(T_USB_LINE2, 8, 168);
 }
 
 void ui_mode_normal(void)
@@ -339,17 +340,17 @@ static void list_draw(void) {
     // nothing on the right of the bar
   } else {
     int st = ui_cal_state();
-    const char *s = st == 1 ? "CAL OK" : st == 2 ? "CAL RANGE" : "NO CAL";
+    const char *s = st == 1 ? T_CAL_OK : st == 2 ? T_CAL_RANGE : T_NO_CAL;
     scr_text(s, LCD_WIDTH - 8 - scr_text_width(s, 1), 7, st == 1 ? SCR_GOOD : SCR_WARN, SCR_BAR);
   }
   for (int r = 0; r < SCR_ROWS; r++) {
     if (list_top + r < cur_list->count) list_row(list_top + r);
     else scr_list_blank(r);
   }
-  scr_key(0, "UP", false);
-  scr_key(1, "DOWN", false);
+  scr_key(0, T_KEY_UP, false);
+  scr_key(1, T_KEY_DOWN, false);
   scr_key(2, cur_list->open_key, true);
-  scr_key(3, cur_list->back ? "BACK" : "", false);
+  scr_key(3, cur_list->back ? T_KEY_BACK : "", false);
 }
 
 static void list_select(int i) {
@@ -408,8 +409,8 @@ static void list_process(UIEvent evt) {
 // ---- main menu -----------------------------------------------------------------
 enum { M_ANTENNA, M_SCAN, M_TUNE, M_CHART, M_CABLE, M_COAX, M_CALIBRATE, M_SETTINGS, M_COUNT };
 static const char *const menu_labels[M_COUNT] = {
-  "Antenna Check", "Multi-band Scan", "Tune Mode", "Charts", "Cable Check", "Coax Test",
-  "Calibrate", "Settings",
+  T_ANTENNA_CHECK, T_MULTIBAND_SCAN, T_TUNE_MODE, T_CHARTS, T_CABLE_CHECK, T_COAX_TEST,
+  T_CALIBRATE, T_SETTINGS,
 };
 
 static void menu_value(int i, char *buf, int len) {
@@ -435,7 +436,7 @@ static void menu_value(int i, char *buf, int len) {
     chsnprintf(buf, len, "%s", cable_coax_name());
     break;
   case M_COAX:
-    chsnprintf(buf, len, "Z0 and VF");
+    chsnprintf(buf, len, T_Z0_AND_VF);
     break;
   case M_CALIBRATE:
     chsnprintf(buf, len, "OPEN SHORT LOAD");
@@ -457,26 +458,26 @@ static void menu_open(int i) {
 }
 
 static const list_t main_menu = {
-  "MAIN MENU", M_COUNT, menu_labels, menu_value, menu_open, "OPEN", false,
+  T_MAIN_MENU_TITLE, M_COUNT, menu_labels, menu_value, menu_open, T_KEY_OPEN, false,
 };
 
 // ---- settings --------------------------------------------------------------------
 enum { S_TOUCH, S_SCREEN, S_MESSAGES, S_ABOUT, S_DFU, S_COUNT };
 static const char *const settings_labels[S_COUNT] = {
-  "Touch calibration", "Screen", "Messages", "About", "Firmware update",
+  T_TOUCH_CALIBRATION, T_SCREEN, T_MESSAGES, T_ABOUT, T_FIRMWARE_UPDATE,
 };
 static bool dfu_armed;
 
 static void settings_value(int i, char *buf, int len) {
   switch (i) {
   case S_SCREEN:
-    chsnprintf(buf, len, "%s", (config.ui_options & UI_OPTIONS_FLIP) ? "upside down" : "normal");
+    chsnprintf(buf, len, "%s", (config.ui_options & UI_OPTIONS_FLIP) ? T_UPSIDE_DOWN : T_NORMAL);
     break;
   case S_MESSAGES:
-    chsnprintf(buf, len, "log");
+    chsnprintf(buf, len, T_LOG);
     break;
   case S_DFU:
-    chsnprintf(buf, len, "%s", dfu_armed ? "press again" : "DFU mode");
+    chsnprintf(buf, len, "%s", dfu_armed ? T_PRESS_AGAIN : T_DFU_MODE);
     break;
   }
 }
@@ -509,7 +510,7 @@ static void settings_open(int i) {
 }
 
 static const list_t settings_menu = {
-  "SETTINGS", S_COUNT, settings_labels, settings_value, settings_open, "CHANGE", true,
+  T_SETTINGS_TITLE, S_COUNT, settings_labels, settings_value, settings_open, T_KEY_CHANGE, true,
 };
 
 // ---- pages ---------------------------------------------------------------------

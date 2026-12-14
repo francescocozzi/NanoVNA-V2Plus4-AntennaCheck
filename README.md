@@ -129,6 +129,7 @@ programs such as NanoVNA-QT still work.
 - [x] Cable Check (length, far end, loss per band) and Coax Test (Z0, velocity factor)
 - [x] Number pad: Tune Mode frequency, Antenna Check target, Coax Test length
 - [x] Settings kept across power-off: band, chart, scan group, coax type and Custom VF, Coax Test length, Tune Mode frequency and step
+- [x] Interface languages: English and Italian, one binary per language
 
 ## Building
 You need **Arm GNU Toolchain 16.2.Rel1** (`arm-none-eabi`, with newlib).
@@ -143,7 +144,29 @@ build the firmware, but the binary changes: 16.2.Rel1 is the one verified on the
       EXTRA_CFLAGS="-DSWEEP_POINTS_MAX=201 -DSAVEAREA_MAX=6 -DDISPLAY_ST7796 -DDISPLAY_RGB666" \
       LDSCRIPT=./plus4_app8000.ld SRCLIBDIR=$PWD/libopencm3/lib
 
-This produces `binary.bin`.
+This produces `binary.bin`, in English. Add `UI_LANG=it` for Italian
+(after `make clean`, or the language change rebuilds what it needs by itself).
+
+## Languages
+Every text on screen is in a language file: `lang/en.txt` (English, the
+master: every key the firmware uses) and `lang/it.txt` (Italian). Each line is
+`KEY = text`; the comment above a key in `en.txt` says where the text appears
+and, where room is short, how much room there is (`[max N px]`).
+
+To add a language, copy `lang/en.txt` to `lang/xx.txt`, translate the texts
+and build with `UI_LANG=xx`. `tools/lang_gen.py` runs at every build and
+stops it when a text:
+
+- is wider than its room on screen, measured with the display font;
+- has placeholders (`%s`, `%d`, `%.1f`...) different from English, in number,
+  type or order;
+- uses a letter the display font does not have.
+
+A key missing from the file stays in English, with a warning. The font has
+ASCII plus à è é ì ò ù À È É Ì Ò Ù; other letters need new glyphs in
+`Font7x13b.c` and an entry in `ACCENTS` in `tools/lang_gen.py`. Texts with
+placeholders are measured without what fills them, so look at those pages
+on the instrument: `tools/nanovna_screenshot.py` captures them over USB.
 
 ## Flashing
 Ready-made binaries are on the [Releases](https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck/releases)

@@ -1,0 +1,319 @@
+# English: the master language file. Every key used by the firmware is here.
+# Format: KEY = text. Spaces around the text are trimmed; write \s for a
+# space that must stay at either end. %s %d %.1f ... are filled in by the
+# firmware: keep them, in the same order. A line starting with # is a
+# comment; the comment above a key says where the text appears.
+# [max N px]: the room on screen, in pixels of normal-size text (large text
+# is drawn 2-5 times bigger, the room is given already divided). Soft keys
+# (T_KEY_...) have 112 px, every other text 464 px, one screen line.
+# tools/lang_gen.py measures each text with the display font and stops the
+# build when one is too wide.
+
+# soft key
+T_KEY_MENU = MENU
+# soft key
+T_KEY_BACK = BACK
+# soft key: open the item
+T_KEY_OPEN = OPEN
+# soft key
+T_KEY_CANCEL = CANCEL
+# soft key
+T_KEY_MEASURE = MEASURE
+# soft key: measure again
+T_KEY_AGAIN = AGAIN
+# soft key, after or before an arrow
+T_KEY_BAND = BAND
+T_MEASURING = measuring...
+# top bar, right: calibration covers the sweep [max 80 px]
+T_CAL_OK = CAL OK
+# top bar: sweep outside the saved calibration [max 80 px]
+T_CAL_RANGE = CAL RANGE
+# top bar: no calibration [max 80 px]
+T_NO_CAL = NO CAL
+# next to a value measured without calibration
+T_NO_CAL_SHORT = no cal
+# impedance too high to show
+T_OPEN_Q = open?
+# SWR rating, next to five squares [max 125 px]
+T_RATING_BAD = BAD
+# [max 125 px]
+T_RATING_POOR = POOR
+# [max 125 px]
+T_RATING_FAIR = FAIR
+# [max 125 px]
+T_RATING_GOOD = GOOD
+# [max 125 px]
+T_RATING_EXCELLENT = EXCELLENT
+T_MAIN_MENU_TITLE = MAIN MENU
+# main menu entry (large) [max 150 px]
+T_ANTENNA_CHECK = Antenna Check
+# main menu entry (large) [max 150 px]
+T_MULTIBAND_SCAN = Multi-band Scan
+# main menu entry (large) [max 150 px]
+T_TUNE_MODE = Tune Mode
+# main menu entry (large) [max 150 px]
+T_CHARTS = Charts
+# main menu entry (large) [max 150 px]
+T_CABLE_CHECK = Cable Check
+# main menu entry (large) [max 150 px]
+T_COAX_TEST = Coax Test
+# main menu entry (large) [max 150 px]
+T_CALIBRATE = Calibrate
+# main menu entry (large) [max 150 px]
+T_SETTINGS = Settings
+# main menu, right of Coax Test
+T_Z0_AND_VF = Z0 and VF
+# soft key
+T_KEY_UP = UP
+# soft key
+T_KEY_DOWN = DOWN
+# soft key in Settings
+T_KEY_CHANGE = CHANGE
+T_SETTINGS_TITLE = SETTINGS
+# Settings entry (large) [max 150 px]
+T_TOUCH_CALIBRATION = Touch calibration
+# Settings entry (large) [max 150 px]
+T_SCREEN = Screen
+# Settings entry (large) [max 150 px]
+T_MESSAGES = Messages
+# Settings entry (large) [max 150 px]
+T_ABOUT = About
+# Settings entry (large) [max 150 px]
+T_FIRMWARE_UPDATE = Firmware update
+# Settings, right of Screen
+T_UPSIDE_DOWN = upside down
+# Settings, right of Screen
+T_NORMAL = normal
+# Settings, right of Messages
+T_LOG = log
+# Settings, right of Firmware update
+T_PRESS_AGAIN = press again
+# Settings, right of Firmware update
+T_DFU_MODE = DFU mode
+T_TOUCH_CAL_TITLE = TOUCH CALIBRATION
+T_TOUCH_LOWER_RIGHT = Touch the corner at the LOWER RIGHT
+T_TOUCH_UPPER_LEFT = Touch the corner at the UPPER LEFT
+T_ABOUT_TITLE = ABOUT
+T_ABOUT_LINE1 = Firmware for the NanoVNA V2 Plus4 by IZ7KHR, GPL v3.
+T_ABOUT_LINE2 = Based on the NanoVNA V2 firmware: edy555 et al., OwOComm.
+T_ABOUT_LINE3 = Screens inspired by NanoVNA-DipStick (HamRadioDude).
+T_VERSION_LABEL = Version:\s
+T_BUILD_TIME_LABEL = Build time:\s
+T_BOARD_LABEL = Board:\s
+T_TOUCH_TO_GO_BACK = Touch the screen or press the jog to go back.
+T_MESSAGES_TITLE = MESSAGES
+T_FW_UPDATE_TITLE = FIRMWARE UPDATE
+T_DFU_LINE1 = Device Firmware Update (DFU) mode.
+T_DFU_LINE2 = Load the new firmware with bootload_firmware.py.
+T_DFU_LINE3 = To leave, switch the instrument off and on again.
+# title, also very large [max 110 px]
+T_USB_MODE = USB MODE
+T_USB_LINE1 = A program on the PC is controlling the instrument.
+T_USB_LINE2 = Hold the jog pressed to reconnect USB.
+# [max 200 px]
+T_ANTENNA_CHECK_TITLE = ANTENNA CHECK
+# top bar, %s = band name
+T_BAND_FMT = BAND %s
+# [max 210 px]
+T_SWR_AT_TARGET = SWR AT TARGET
+# row label, left panel [max 92 px]
+T_BEST_SWR = BEST SWR
+# row label [max 92 px]
+T_Z_AT_TARGET = Z AT TARGET
+# row label: bandwidth with SWR under 2 [max 92 px]
+T_WIDTH_21 = 2:1 WIDTH
+# row label [max 92 px]
+T_BAND_EDGES = BAND EDGES
+# row label [max 92 px]
+T_TARGET = TARGET
+# soft key: target to the band centre
+T_KEY_CENTER = CENTER
+# no 2:1 bandwidth [max 110 px]
+T_NONE = none
+# large [max 108 px]
+T_NO_CLEAR_DIP = NO CLEAR DIP
+T_BEST_SWR_IN_SWEEP_FMT = best SWR in sweep %s
+# large [max 108 px]
+T_FLAT_NO_DIP = FLAT, NO DIP
+# followed by the highest SWR and T_OVER_THE_SWEEP
+T_SWR_RANGE_FMT = SWR %s to\s
+T_OVER_THE_SWEEP = \sover the sweep
+# large [max 108 px]
+T_SHORTEN = SHORTEN
+# large [max 108 px]
+T_LENGTHEN = LENGTHEN
+# large [max 108 px]
+T_ON_TARGET = ON TARGET
+# [max 216 px]
+T_DIP_BELOW_START = dip at or below the sweep start
+# [max 216 px]
+T_DIP_ABOVE_END = dip at or above the sweep end
+# percentage, kHz, T_LOW or T_HIGH
+T_DIP_OFFSET_FMT = %.1f%%  (dip %d kHz %s)
+T_LOW = low
+T_HIGH = high
+# number pad title
+T_TARGET_FREQUENCY = TARGET FREQUENCY
+T_CALWIZ_TITLE = CALIBRATION WIZARD
+T_CONNECT_OPEN = Connect the OPEN standard to PORT 1.
+T_CONNECT_SHORT = Connect the SHORT standard to PORT 1.
+T_CONNECT_LOAD = Connect the 50 ohm LOAD to PORT 1.
+T_CONNECT_THRU = Connect PORT 1 to PORT 2 with a cable.
+# calibration range
+T_CURRENT_SWEEP = CURRENT SWEEP
+# calibration range
+T_ALL_HAM_BANDS = ALL HAM BANDS
+T_RANGE_TO_CALIBRATE = RANGE TO CALIBRATE
+# large: range name, points
+T_RANGE_POINTS_FMT = %s, %d points
+# intro: eight lines
+T_CW_INTRO1 = You will measure OPEN, SHORT and LOAD on PORT 1, then THRU
+T_CW_INTRO2 = between PORT 1 and PORT 2. THRU is optional: antennas only
+T_CW_INTRO3 = need PORT 1.
+T_CW_INTRO4 = Starting clears the calibration in use. CANCEL during the
+T_CW_INTRO5 = steps reloads the one saved in slot 0.
+T_CW_INTRO6 = RANGE: HF + 6 m or ALL HAM BANDS let Antenna Check reuse one
+T_CW_INTRO7 = calibration on every band.
+# soft key
+T_KEY_RANGE = RANGE
+# soft key
+T_KEY_START = START
+T_STEP_OF_FMT = STEP %d OF %d
+# large [max 220 px]
+T_ON_PORT1 = on PORT 1
+T_CW_SKIP_OK = Antennas only need PORT 1: SKIP is fine.
+T_CW_THEN_MEASURE = Then tap MEASURE or press the jog.
+# soft key
+T_KEY_SKIP = SKIP
+# very large [max 110 px]
+T_DONE = DONE
+T_CORRECTION_ON_FMT = Correction is on for %s.
+T_CW_ALL_MEASURED = OPEN, SHORT, LOAD and THRU measured.
+T_CW_THRU_SKIPPED = OPEN, SHORT and LOAD measured, THRU skipped.
+# two lines
+T_CW_SAVE1 = Save it to keep it after power-off: slot 0 is loaded at
+T_CW_SAVE2 = power-on. Unsaved, it is lost when the sweep changes.
+T_SAVED_TO_SLOT_FMT = Saved to slot %d.
+# soft key
+T_KEY_EXIT = EXIT
+T_SAVE_FAILED = Save failed.
+# soft key, followed by the slot number
+T_KEY_SAVE = SAVE
+T_CW_MEASURING = Measuring, keep the standard connected...
+T_TUNE_MODE_TITLE = TUNE MODE
+T_FREQUENCY = FREQUENCY
+T_TAP_FREQ_TO_TYPE = tap the frequency to type it
+# %s = step, e.g. 1 kHz
+T_STEP_FMT = STEP %s
+# soft key
+T_KEY_STEP = STEP
+# row label: |Z|
+T_MAGNITUDE = MAGNITUDE
+# row label
+T_PHASE = PHASE
+# row label
+T_RETURN_LOSS = RETURN LOSS
+# row label: series L or C
+T_SERIES = SERIES
+T_RESONANT = resonant
+# SWR meter: best SWR seen
+T_BEST = best
+# number pad title
+T_TUNE_FREQUENCY = TUNE FREQUENCY
+T_SCAN_TITLE = MULTI-BAND SCAN
+T_SCANNING = scanning...
+# after an arrow: minimum on the band edge
+T_EDGE = edge
+# soft key
+T_KEY_GROUP = GROUP
+# soft key
+T_KEY_SCAN = SCAN
+T_SWR_CHART_TITLE = SWR CHART
+T_SMITH_CHART_TITLE = SMITH CHART
+T_RX_CHART_TITLE = R + jX CHART
+# [max 180 px]
+T_MARKER = MARKER
+# [max 270 px]
+T_CIRCLE_21_GREEN = 2:1 circle in green
+# [max 180 px]
+T_JOG_MARKER = Jog: marker
+# [max 180 px]
+T_PRESS_NEXT_CHART = Press: next chart
+# soft key
+T_KEY_CHART = CHART
+T_CABLE_CHECK_TITLE = CABLE CHECK
+T_CABLE_LOSS_TITLE = CABLE LOSS (ONE WAY)
+T_LENGTH = LENGTH
+T_PRESS_MEASURE = press MEASURE
+# large, right [max 120 px]
+T_TOO_LONG = TOO LONG
+# large, right [max 120 px]
+T_LOADED_END = LOADED END
+# large, right [max 120 px]
+T_SHORTED_END = SHORTED END
+# large, right [max 120 px]
+T_OPEN_END = OPEN END
+T_OVER_500M = over about 500 m
+T_FAR_END_ABSORBS = far end absorbs: not reliable
+T_SHORT_AT_FAR_END = short at the far end
+# row label and soft key [max 195 px]
+T_COAX = COAX
+# row label [max 195 px]
+T_DELAY_ONE_WAY = DELAY (ONE WAY)
+T_LOADED_Q = loaded (antenna or load?)
+T_SHORTED = shorted
+T_OPEN_LC = open
+# row label [max 195 px]
+T_FAR_END = FAR END
+# row label, %s = band
+T_LOSS_ON_FMT = LOSS ON %s
+T_LOSS_TOO_SMALL = < 0.05 dB, too small to read
+# row label [max 195 px]
+T_LOSS_PER_100M = LOSS PER 100 m
+T_CABLE_HINT = Jog: band for the loss. Press: measure.
+# soft key
+T_KEY_TABLE = TABLE
+# soft key
+T_KEY_CABLE = CABLE
+T_COAX_TEST_TITLE = COAX TEST
+# row label [max 195 px]
+T_LENGTH_YOURS = LENGTH (YOURS)
+T_LEN_STEP_FMT = %s m   (step %s)
+T_LEN_NOT_SET_FMT = not set   (step %s)
+T_STEP_1_OF_2 = STEP 1 OF 2
+T_STEP_2_OF_2 = STEP 2 OF 2
+# large [max 150 px]
+T_FAR_END_OPEN = FAR END OPEN
+# large [max 150 px]
+T_FAR_END_SHORTED = FAR END SHORTED
+T_CT_CONNECT_OPEN = Connect the cable to PORT 1 and leave its far end open.
+T_CT_SHORT_END = Now short the far end of the cable, centre to shield.
+T_CT_MEASURING = Measuring, keep it still...
+T_THEN_PRESS_MEASURE = Then press MEASURE.
+T_CT_LEN_HINT = Your length, for the VF: tap its row to type it, or jog.
+T_IMPEDANCE_Z0 = IMPEDANCE (Z0)
+# large [max 150 px]
+T_NO_READING = NO READING
+T_CT_SAME_TWICE = The far end read the same twice: check the open and the short.
+T_CT_TOO_SHORT = Cable too short (under about 30 cm) or too lossy.
+T_FROM_POINTS_FMT = from %d points
+T_SET_YOUR_LENGTH = set your length with the jog
+# row label [max 195 px]
+T_VELOCITY_FACTOR = VELOCITY FACTOR
+# row label [max 195 px]
+T_ELECTRICAL_LENGTH = ELECTRICAL LENGTH
+T_CT_USE_VF_HINT = USE VF: this VF becomes Cable Check's Custom coax.
+# soft key
+T_KEY_USE_VF = USE VF
+# number pad title
+T_YOUR_CABLE_LENGTH = YOUR CABLE LENGTH
+T_SAVED_AS_CUSTOM = Saved as Custom in Cable Check.
+# pad key: delete the last character
+T_KEY_DEL = DEL
+# pad key: clear
+T_KEY_CLR = CLR
+# soft key
+T_KEY_OK = OK
+# limits: min, max, unit
+T_FROM_TO_FMT = from %s to %s %s
+T_OUT_OF_RANGE = Out of range: see the limits, then OK again.

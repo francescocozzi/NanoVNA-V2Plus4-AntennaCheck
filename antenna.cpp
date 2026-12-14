@@ -27,6 +27,7 @@
 #include "ui.hpp"
 #include "antenna.hpp"
 #include "screen.hpp"
+#include "lang.hpp"
 #include "keypad.hpp"
 #include "calwiz.hpp"
 #include <mculib/printf.hpp>
@@ -113,34 +114,34 @@ static int64_t cross21(int a, int b) {
 
 // ---- drawing -------------------------------------------------------------
 static void draw_bar(void) {
-  scr_bar("ANTENNA CHECK");
+  scr_bar(T_ANTENNA_CHECK_TITLE);
   char buf[16];
-  chsnprintf(buf, sizeof(buf), "BAND %s", ham_bands[ac_band].name);
+  chsnprintf(buf, sizeof(buf), T_BAND_FMT, ham_bands[ac_band].name);
   scr_text(buf, 220, 7, SCR_TEXT, SCR_BAR);
   // tapping this label opens the calibration wizard
   switch (ui_cal_state()) {
-  case 1:  scr_text("CAL OK",    CAL_X, 7, SCR_GOOD, SCR_BAR); break;
-  case 2:  scr_text("CAL RANGE", CAL_X, 7, SCR_WARN, SCR_BAR); break;
-  default: scr_text("NO CAL",    CAL_X, 7, SCR_WARN, SCR_BAR); break;
+  case 1:  scr_text(T_CAL_OK,    CAL_X, 7, SCR_GOOD, SCR_BAR); break;
+  case 2:  scr_text(T_CAL_RANGE, CAL_X, 7, SCR_WARN, SCR_BAR); break;
+  default: scr_text(T_NO_CAL,    CAL_X, 7, SCR_WARN, SCR_BAR); break;
   }
 }
 
 static const char *const row_labels[] = {
-  "BEST SWR", "Z AT TARGET", "2:1 WIDTH", "BAND EDGES", "TARGET"
+  T_BEST_SWR, T_Z_AT_TARGET, T_WIDTH_21, T_BAND_EDGES, T_TARGET
 };
 
 static void draw_frame(void) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
   draw_bar();
-  scr_text("SWR AT TARGET", PANEL_X, 30, SCR_DIM, SCR_BG);
+  scr_text(T_SWR_AT_TARGET, PANEL_X, 30, SCR_DIM, SCR_BG);
   for (int i = 0; i < 5; i++)
     scr_text(row_labels[i], PANEL_X, ROW_Y0 + i * ROW_H, SCR_DIM, SCR_BG);
   ili9341_fill(PANEL_X, ROW_Y0 - 6, PANEL_W - PANEL_X, 1, SCR_GRID);
   ili9341_fill(PANEL_X, HINT_Y - 6, PANEL_W - PANEL_X, 1, SCR_GRID);
-  scr_key(0, S_LARROW " BAND", false);
-  scr_key(1, "BAND " S_RARROW, false);
-  scr_key(2, "CENTER", false);
-  scr_key(3, "MENU", true);
+  scr_key(0, S_LARROW " " T_KEY_BAND, false);
+  scr_key(1, T_KEY_BAND " " S_RARROW, false);
+  scr_key(2, T_KEY_CENTER, false);
+  scr_key(3, T_KEY_MENU, true);
 }
 
 static void draw_row(int i, const char *value, uint16_t fg) {
@@ -230,7 +231,7 @@ static void draw_values(void) {
   draw_row(4, buf, SCR_ACCENT);
 
   if (!ac_valid || n < 2) {
-    scr_text("measuring...", PANEL_X, BIG_Y + 20, SCR_DIM, SCR_BG);
+    scr_text(T_MEASURING, PANEL_X, BIG_Y + 20, SCR_DIM, SCR_BG);
     for (int i = 0; i < 4; i++) draw_row(i, "", SCR_TEXT);
     draw_chart(-1);
     return;
@@ -270,7 +271,7 @@ static void draw_values(void) {
   // impedance at the target
   float r, xr;
   rf_z(gt, &r, &xr);
-  if (r > 9999.f || r < -9999.f) chsnprintf(buf, sizeof(buf), "open?");
+  if (r > 9999.f || r < -9999.f) chsnprintf(buf, sizeof(buf), T_OPEN_Q);
   else {
     float ax = xr < 0 ? -xr : xr;
     char sign = xr < 0 ? '-' : '+';
@@ -282,7 +283,7 @@ static void draw_values(void) {
 
   // 2:1 bandwidth around the dip
   if (best > 2.0f) {
-    draw_row(2, "none", SCR_WARN);
+    draw_row(2, T_NONE, SCR_WARN);
   } else {
     int lo = best_i, hi = best_i;
     while (lo > 0 && swr_at_index(lo - 1) <= 2.0f) lo--;
@@ -312,34 +313,34 @@ static void draw_values(void) {
   detail[0] = 0;
   uint16_t hc = SCR_ACCENT;
   if (best > 3.0f) {
-    hint = "NO CLEAR DIP";
+    hint = T_NO_CLEAR_DIP;
     hc = SCR_WARN;
-    chsnprintf(detail, sizeof(detail), "best SWR in sweep %s", a);
+    chsnprintf(detail, sizeof(detail), T_BEST_SWR_IN_SWEEP_FMT, a);
   } else if (flat) {
-    hint = "FLAT, NO DIP";
+    hint = T_FLAT_NO_DIP;
     hc = best <= 1.5f ? SCR_GOOD : SCR_WARN;
-    chsnprintf(detail, sizeof(detail), "SWR %s to ", a);
+    chsnprintf(detail, sizeof(detail), T_SWR_RANGE_FMT, a);
     fmt_swr(b2, sizeof(b2), worst);
     strncat(detail, b2, sizeof(detail) - strlen(detail) - 1);
-    strncat(detail, " over the sweep", sizeof(detail) - strlen(detail) - 1);
+    strncat(detail, T_OVER_THE_SWEEP, sizeof(detail) - strlen(detail) - 1);
   } else if (dip_low) {
-    hint = "SHORTEN";
-    chsnprintf(detail, sizeof(detail), "dip at or below the sweep start");
+    hint = T_SHORTEN;
+    chsnprintf(detail, sizeof(detail), T_DIP_BELOW_START);
   } else if (dip_high) {
-    hint = "LENGTHEN";
-    chsnprintf(detail, sizeof(detail), "dip at or above the sweep end");
+    hint = T_LENGTHEN;
+    chsnprintf(detail, sizeof(detail), T_DIP_ABOVE_END);
   } else {
     int64_t diff = f_dip - ac_target;
     int64_t adiff = diff < 0 ? -diff : diff;
     if (adiff <= step) {
-      hint = "ON TARGET";
+      hint = T_ON_TARGET;
       hc = SCR_GOOD;
     } else {
       float pct = ((float)f_dip / (float)ac_target - 1.f) * 100.f;
-      hint = diff < 0 ? "SHORTEN" : "LENGTHEN";
+      hint = diff < 0 ? T_SHORTEN : T_LENGTHEN;
       int32_t dk = (int32_t)((adiff + 500) / 1000);
-      chsnprintf(detail, sizeof(detail), "%.1f%%  (dip %d kHz %s)",
-                 pct < 0 ? -pct : pct, (int)dk, diff < 0 ? "low" : "high");
+      chsnprintf(detail, sizeof(detail), T_DIP_OFFSET_FMT,
+                 pct < 0 ? -pct : pct, (int)dk, diff < 0 ? T_LOW : T_HIGH);
     }
   }
   scr_text_scaled(hint, PANEL_X, HINT_Y, 2, hc, SCR_BG);
@@ -460,7 +461,7 @@ void antenna_process(UIEvent evt) {
     // a tap on the TARGET row: type the target
     if (x < PANEL_W && y >= ROW_Y0 + 4 * ROW_H - 6 && y < ROW_Y0 + 5 * ROW_H) {
       int n = points();
-      keypad_open("TARGET FREQUENCY", "MHz", 6, f_at(0), f_at(n - 1), ac_target, target_typed);
+      keypad_open(T_TARGET_FREQUENCY, "MHz", 6, f_at(0), f_at(n - 1), ac_target, target_typed);
       return;
     }
     if (x >= CHART_X && x < CHART_X + CHART_W && y >= CHART_Y && y < CHART_Y + CHART_H) {

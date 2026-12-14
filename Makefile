@@ -58,6 +58,14 @@ CXXFLAGS       += --std=c++17 -fno-exceptions -fno-rtti
 # safe g++ flags
 CPPFLAGS       += -funsigned-char -fwrapv -fno-delete-null-pointer-checks -fno-strict-aliasing
 
+# Language of the interface: lang/$(UI_LANG).txt (see tools/lang_gen.py).
+# lang.hpp is written at every make, and only changes when the text does.
+UI_LANG        ?= en
+LANG_ERR       := $(shell python3 tools/lang_gen.py $(UI_LANG) lang.hpp >&2 || echo failed)
+ifneq ($(LANG_ERR),)
+$(error tools/lang_gen.py failed for UI_LANG=$(UI_LANG))
+endif
+
 # rebuild an object when a header it includes changes
 CPPFLAGS       += -MMD -MP
 
