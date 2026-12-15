@@ -142,7 +142,7 @@ from the instrument itself when its firmware is running. It also loads a
 `.bin` from disk, the official firmware included.
 
 The site is `flasher/index.html` plus the `.bin` files of the releases,
-published by `.github/workflows/flasher.yml` at every release
+published by `.github/workflows/flasher.yml` at every release (from master: a release starts a run there)
 (`tools/build_flasher_site.py` builds it; pre-releases are listed as test builds).
 
 ## V2_2 (2.8") build

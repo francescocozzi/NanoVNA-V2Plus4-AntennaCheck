@@ -1,6 +1,7 @@
 # Publishes the web flasher (flasher/index.html and the release binaries)
 # on GitHub Pages. Runs when a release is published or edited, when the page
-# changes, and by hand.
+# changes, and by hand. Pages deploy only from master: a release (which runs
+# on its tag) starts the deploy on master instead of doing it itself.
 name: Web flasher
 
 on:
@@ -13,16 +14,29 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  dispatch:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run flasher.yml --repo "$GITHUB_REPOSITORY" --ref master
+
+  deploy:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
