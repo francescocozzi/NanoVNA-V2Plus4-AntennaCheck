@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antenna Check firmware flasher for the NanoVNA V2</title>
+<style>
+  :root {
+    --bg: #0b0b0b; --panel: #161616; --line: #2c2c2c; --key: #2d2d2d;
+    --text: #ebebeb; --dim: #9a9a9a; --accent: #ffc800; --good: #3cdc78;
+    --warn: #ff8c00; --bad: #ff3c3c;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+           border-bottom: 2px solid var(--accent); padding-bottom: 12px; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0; color: var(--accent); letter-spacing: .02em; }
+  h1 small { display: block; color: var(--dim); font-size: 14px; font-weight: normal; letter-spacing: 0; }
+  .lang button { background: none; border: 1px solid var(--line); color: var(--dim);
+                 padding: 4px 10px; font: inherit; font-size: 14px; cursor: pointer; }
+  .lang button[aria-pressed="true"] { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+  section { background: var(--panel); border: 1px solid var(--line); padding: 16px; margin: 0 0 14px; }
+  section.off { opacity: .45; }
+  h2 { font-size: 16px; margin: 0 0 10px; display: flex; gap: 10px; align-items: center; }
+  h2 .n { font-family: var(--mono); color: var(--bg); background: var(--accent);
+          width: 24px; height: 24px; display: inline-grid; place-items: center; font-size: 14px; }
+  p { margin: 6px 0; }
+  .dim { color: var(--dim); font-size: 14px; }
+  .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+  label.choice { display: block; border: 1px solid var(--line); padding: 10px 12px; cursor: pointer; }
+  label.choice:has(input:checked) { border-color: var(--accent); }
+  label.choice input { accent-color: var(--accent); margin-right: 6px; }
+  label.choice b { color: var(--text); }
+  label.choice span { display: block; color: var(--dim); font-size: 14px; margin-left: 22px; }
+  .tag { font-family: var(--mono); font-size: 12px; padding: 1px 6px; margin-left: 6px;
+         border: 1px solid var(--warn); color: var(--warn); }
+  select, input[type=file] { font: inherit; color: var(--text); background: var(--key);
+                             border: 1px solid var(--line); padding: 6px 8px; max-width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+  button.key { font: inherit; font-weight: 600; letter-spacing: .03em; cursor: pointer;
+               padding: 10px 18px; border: 0; background: var(--key); color: var(--accent); }
+  button.key.primary { background: var(--accent); color: var(--bg); }
+  button.key:disabled { opacity: .35; cursor: not-allowed; }
+  button:focus-visible, select:focus-visible, input:focus-visible, label.choice:focus-within {
+    outline: 2px solid var(--accent); outline-offset: 2px; }
+  .status { font-family: var(--mono); font-size: 14px; padding: 8px 10px; border-left: 3px solid var(--line);
+            background: #101010; margin-top: 10px; white-space: pre-wrap; }
+  .status.good { border-color: var(--good); } .status.warn { border-color: var(--warn); }
+  .status.bad { border-color: var(--bad); }
+  .bar { height: 14px; background: var(--key); margin-top: 10px; }
+  .bar div { height: 100%; width: 0; background: var(--accent); transition: width .1s linear; }
+  @media (prefers-reduced-motion: reduce) { .bar div { transition: none; } }
+  ol { margin: 6px 0; padding-left: 22px; } li { margin: 2px 0; }
+  code, .mono { font-family: var(--mono); font-size: 14px; }
+  details { margin-top: 8px; } summary { cursor: pointer; color: var(--dim); font-size: 14px; }
+  #log { font-family: var(--mono); font-size: 13px; color: var(--dim); max-height: 180px; overflow: auto;
+         white-space: pre-wrap; margin: 8px 0 0; }
+  .banner { border: 1px solid var(--bad); color: var(--text); padding: 12px 14px; margin-bottom: 14px; }
+  footer { color: var(--dim); font-size: 14px; margin-top: 24px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span data-t="title"></span><small data-t="subtitle"></small></h1>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en">EN</button><button type="button" data-lang="it">IT</button>
+    </div>
+  </header>
+
+  <div id="nosupport" class="banner" hidden data-t="nosupport"></div>
+
+  <section id="s1">
+    <h2><span class="n">1</span><span data-t="s1"></span></h2>
+    <div class="choices">
+      <label class="choice"><input type="radio" name="board" value="plus4" checked>
+        <b>NanoVNA V2 Plus4</b><span data-t="plus4desc"></span></label>
+      <label class="choice"><input type="radio" name="board" value="v2_2">
+        <b>S-A-A-2 / NanoVNA V2_2</b><span data-t="v22desc"></span></label>
+    </div>
+    <p class="dim" data-t="s1hint"></p>
+  </section>
+
+  <section id="s2">
+    <h2><span class="n">2</span><span data-t="s2"></span></h2>
+    <div class="row">
+      <label><input type="radio" name="src" value="list" checked> <span data-t="fromlist"></span></label>
+      <label><input type="radio" name="src" value="file"> <span data-t="fromfile"></span></label>
+    </div>
+    <div class="row" id="listrow">
+      <select id="fw" aria-label="Firmware"></select>
+    </div>
+    <div class="row" id="filerow" hidden>
+      <input type="file" id="file" accept=".bin,application/octet-stream" aria-label="Firmware file">
+    </div>
+    <div id="fwstatus" class="status" hidden></div>
+  </section>
+
+  <section id="s3">
+    <h2><span class="n">3</span><span data-t="s3"></span></h2>
+    <ol>
+      <li data-t="dfu1"></li>
+      <li data-t="dfu2"></li>
+      <li data-t="dfu3"></li>
+    </ol>
+    <p class="dim" data-t="dfuhint"></p>
+  </section>
+
+  <section id="s4">
+    <h2><span class="n">4</span><span data-t="s4"></span></h2>
+    <div class="row">
+      <button type="button" class="key" id="connect" data-t="connect"></button>
+      <button type="button" class="key primary" id="flash" disabled data-t="flash"></button>
+    </div>
+    <div id="devstatus" class="status" hidden></div>
+    <div class="bar" id="bar" hidden><div></div></div>
+    <details><summary data-t="details"></summary><div id="log"></div></details>
+  </section>
+
+  <footer>
+    <p data-t="foot1"></p>
+    <p><a href="https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck">github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck</a> · GPL v3</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+// ---- texts -----------------------------------------------------------------
+const T = {
+  en: {
+    title: "Antenna Check firmware",
+    subtitle: "Flash a NanoVNA V2 from the browser, over USB",
+    nosupport: "This browser cannot talk to USB serial devices. Use Chrome or Edge on a computer (Windows, macOS, Linux), not a phone or Firefox/Safari.",
+    s1: "Which instrument?",
+    plus4desc: "4\" screen. Firmware linked for the NanoRFE bootloader.",
+    v22desc: "2.8\" screen, metal case, hardware V2_2.",
+    s1hint: "The model is written in the About or Version screen of the firmware it runs now. A firmware for the other model is refused.",
+    s2: "Firmware",
+    fromlist: "Published release",
+    fromfile: "A .bin file on this computer",
+    noreleases: "No published firmware for this model yet: choose a .bin file.",
+    s3: "Put the instrument in update mode",
+    dfu1: "With this firmware: Settings → Firmware update, pressed twice. With another firmware: CONFIG → DFU or BOOTLOAD.",
+    dfu2: "Or switch it off, hold the jog to the LEFT and switch it on.",
+    dfu3: "Connect it to the computer with a USB data cable.",
+    dfuhint: "In update mode the screen turns white or shows a DFU message. The bootloader itself is never overwritten: if something goes wrong, start again from this step.",
+    s4: "Connect and flash",
+    connect: "CONNECT",
+    flash: "FLASH",
+    details: "Details",
+    foot1: "Works in Chrome and Edge, which can open serial ports (Web Serial). Nothing is sent anywhere: the firmware goes from this page straight to the instrument.",
+    // statuses
+    fwok: (b, n) => `${b} firmware, ${n} bytes. OK for this model.`,
+    fwwrong: (got, want) => `This is a ${got} firmware, not a ${want} one: it is not flashed.`,
+    fwunknown: "Not a NanoVNA V2 firmware this page knows (no Plus4 or V2_2 signature at 0x800).",
+    fwbig: (n, max) => `Too large: ${n} bytes, the room is ${max}.`,
+    fwload: "Downloading…",
+    fwfail: "Download failed: ",
+    pick: "Choose a firmware first.",
+    portcancel: "No port chosen.",
+    noanswer: "The device does not answer. Is it a NanoVNA V2? Unplug it, plug it in again and retry.",
+    inboot: (v) => `Update mode (bootloader ${v}). Ready to flash.`,
+    infw: (m, v) => `Firmware running: ${m}, version ${v}. Put it in update mode (step 3), then CONNECT again.`,
+    mismatch: (m, want) => `This instrument says it is a ${m}, but you chose ${want} in step 1.`,
+    flashing: (a, b) => `Writing ${a} of ${b} bytes…`,
+    done: "Done. The instrument restarts with the new firmware. If the touch is off, use Settings → Touch calibration.",
+    lost: "The connection was lost while writing. The bootloader is still there: put it in update mode again and flash again.",
+    error: "Error: ",
+    hwrev: (r) => r === 4 ? "V2 Plus4" : r === 2 ? "V2_2" : `hardware revision ${r}`,
+  },
+  it: {
+    title: "Firmware Antenna Check",
+    subtitle: "Aggiorna un NanoVNA V2 dal browser, via USB",
+    nosupport: "Questo browser non può parlare con le porte seriali USB. Usa Chrome o Edge su un computer (Windows, macOS, Linux), non un telefono né Firefox/Safari.",
+    s1: "Quale strumento?",
+    plus4desc: "Schermo da 4\". Firmware per il bootloader NanoRFE.",
+    v22desc: "Schermo da 2,8\", case metallico, hardware V2_2.",
+    s1hint: "Il modello è scritto nella schermata Informazioni o Versione del firmware che usa ora. Un firmware per l'altro modello viene rifiutato.",
+    s2: "Firmware",
+    fromlist: "Versione pubblicata",
+    fromfile: "Un file .bin su questo computer",
+    noreleases: "Ancora nessun firmware pubblicato per questo modello: scegli un file .bin.",
+    s3: "Metti lo strumento in modo aggiornamento",
+    dfu1: "Con questo firmware: Impostazioni → Aggiorna firmware, premuto due volte. Con un altro firmware: CONFIG → DFU o BOOTLOAD.",
+    dfu2: "Oppure spegnilo, tieni il jog a SINISTRA e accendilo.",
+    dfu3: "Collegalo al computer con un cavo USB dati.",
+    dfuhint: "In modo aggiornamento lo schermo diventa bianco o mostra un messaggio DFU. Il bootloader non viene mai sovrascritto: se qualcosa va storto, ricomincia da questo passo.",
+    s4: "Collega e aggiorna",
+    connect: "COLLEGA",
+    flash: "AGGIORNA",
+    details: "Dettagli",
+    foot1: "Funziona in Chrome ed Edge, che possono aprire le porte seriali (Web Serial). Non viene inviato niente altrove: il firmware va da questa pagina direttamente allo strumento.",
+    fwok: (b, n) => `Firmware ${b}, ${n} byte. Va bene per questo modello.`,
+    fwwrong: (got, want) => `Questo è un firmware ${got}, non ${want}: non viene scritto.`,
+    fwunknown: "Non è un firmware NanoVNA V2 che questa pagina conosce (nessuna firma Plus4 o V2_2 a 0x800).",
+    fwbig: (n, max) => `Troppo grande: ${n} byte, lo spazio è ${max}.`,
+    fwload: "Scaricamento…",
+    fwfail: "Scaricamento fallito: ",
+    pick: "Scegli prima un firmware.",
+    portcancel: "Nessuna porta scelta.",
+    noanswer: "Il dispositivo non risponde. È un NanoVNA V2? Scollegalo, ricollegalo e riprova.",
+    inboot: (v) => `Modo aggiornamento (bootloader ${v}). Pronto.`,
+    infw: (m, v) => `Firmware in funzione: ${m}, versione ${v}. Mettilo in modo aggiornamento (passo 3), poi di nuovo COLLEGA.`,
+    mismatch: (m, want) => `Lo strumento dice di essere un ${m}, ma al passo 1 hai scelto ${want}.`,
+    flashing: (a, b) => `Scrittura ${a} di ${b} byte…`,
+    done: "Fatto. Lo strumento riparte con il nuovo firmware. Se il touch è spostato, usa Impostazioni → Calibra touch.",
+    lost: "Connessione persa durante la scrittura. Il bootloader c'è ancora: rimettilo in modo aggiornamento e riprova.",
+    error: "Errore: ",
+    hwrev: (r) => r === 4 ? "V2 Plus4" : r === 2 ? "V2_2" : `revisione hardware ${r}`,
+  },
+};
+let lang = (localStorage.getItem("lang") || navigator.language || "en").slice(0, 2) === "it" ? "it" : "en";
+const t = (k, ...a) => { const v = T[lang][k]; return typeof v === "function" ? v(...a) : v; };
+
+// ---- boards --------------------------------------------------------------------
+// The word at offset 0x800 of the image is BOARD_REVISION_MAGIC; the
+// bootloader writes every image at 0x08004000 (the Plus4 one remaps it).
+const BOARDS = {
+  plus4: { name: "V2 Plus4", magic: 0xdeadbabf, max: 0x1C800, hwrev: 4 },
+  v2_2:  { name: "V2_2",     magic: 0xdeadbabb, max: 112 * 1024, hwrev: 2 },
+};
+const boardOfMagic = (m) => Object.keys(BOARDS).find((k) => BOARDS[k].magic === m);
+
+const $ = (id) => document.getElementById(id);
+const board = () => document.querySelector("input[name=board]:checked").value;
+const src = () => document.querySelector("input[name=src]:checked").value;
+
+function render() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+  fillList();
+}
+
+function status(el, text, kind) {
+  el.hidden = !text;
+  el.textContent = text || "";
+  el.className = "status" + (kind ? " " + kind : "");
+}
+function log(s) { const l = $("log"); l.textContent += s + "\n"; l.scrollTop = l.scrollHeight; }
+
+// ---- firmware choice ----------------------------------------------------------
+let manifest = [];
+let image = null;                    // Uint8Array, checked for the chosen board
+
+async function loadManifest() {
+  try {
+    const r = await fetch("firmware/manifest.json", { cache: "no-cache" });
+    if (r.ok) manifest = await r.json();
+  } catch (e) { /* no list: only local files */ }
+  fillList();
+}
+
+function fillList() {
+  const sel = $("fw"), keep = sel.value;
+  sel.innerHTML = "";
+  const items = manifest.filter((m) => m.board === board());
+  for (const m of items) {
+    const o = document.createElement("option");
+    o.value = m.file;
+    o.textContent = `${m.tag}  ·  ${m.lang.toUpperCase()}` + (m.prerelease ? "  ·  test" : "");
+    sel.appendChild(o);
+  }
+  if (items.some((m) => m.file === keep)) sel.value = keep;
+  const empty = items.length === 0;
+  sel.disabled = empty;
+  if (src() === "list") {
+    if (empty) { image = null; status($("fwstatus"), t("noreleases"), "warn"); updateButtons(); }
+    else pickFromList();
+  }
+}
+
+function check(bytes) {
+  const b = BOARDS[board()];
+  if (bytes.length < 0x804) return [t("fwunknown"), "bad"];
+  const magic = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0x800, true);
+  const got = boardOfMagic(magic);
+  if (!got) return [t("fwunknown"), "bad"];
+  if (got !== board()) return [t("fwwrong", BOARDS[got].name, b.name), "bad"];
+  if (bytes.length > b.max) return [t("fwbig", bytes.length, b.max), "bad"];
+  return [t("fwok", b.name, bytes.length), "good"];
+}
+
+function take(bytes, extra) {
+  const [msg, kind] = check(bytes);
+  image = kind === "good" ? bytes : null;
+  status($("fwstatus"), msg + (extra ? "\n" + extra : ""), kind);
+  updateButtons();
+}
+
+async function pickFromList() {
+  const m = manifest.find((x) => x.file === $("fw").value);
+  if (!m) return;
+  image = null; updateButtons();
+  status($("fwstatus"), t("fwload"));
+  try {
+    const r = await fetch("firmware/" + m.file);
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (m.sha256) {
+      const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)))
+        .map((x) => x.toString(16).padStart(2, "0")).join("");
+      if (h !== m.sha256) throw new Error("SHA-256 mismatch");
+    }
+    take(bytes, m.notes || "");
+  } catch (e) {
+    status($("fwstatus"), t("fwfail") + e.message, "bad");
+  }
+}
+
+async function pickFile() {
+  const f = $("file").files[0];
+  image = null; updateButtons();
+  if (!f) { status($("fwstatus"), ""); return; }
+  take(new Uint8Array(await f.arrayBuffer()), f.name);
+}
+
+// ---- serial protocol (as bootload_firmware.py) ---------------------------------
+// 0x10 a: read register a (1 byte)   0x12 a: read 4 bytes
+// 0x22 a x4: write 4 bytes           0x28 a n data: write n bytes to a FIFO
+// 0x0d: echo the protocol version    0x20 a v: write 1 byte
+let port = null, reader = null, rxbuf = [], rxwait = null, inBoot = false;
+
+async function readLoop() {
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      for (const b of value) rxbuf.push(b);
+      if (rxwait) rxwait();
+    }
+  } catch (e) { log("read: " + e.message); }
+}
+
+function read(n, ms) {
+  return new Promise((resolve) => {
+    let timer = null;
+    const finish = () => {
+      rxwait = null; clearTimeout(timer);
+      resolve(Uint8Array.from(rxbuf.splice(0, Math.min(n, rxbuf.length))));
+    };
+    rxwait = () => { if (rxbuf.length >= n) finish(); };
+    timer = setTimeout(finish, ms);
+    rxwait();
+  });
+}
+
+async function write(bytes) {
+  const w = port.writable.getWriter();
+  try { await w.write(bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes)); }
+  finally { w.releaseLock(); }
+}
+
+async function closePort() {
+  try { if (reader) { await reader.cancel(); reader.releaseLock(); } } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  reader = null; port = null; inBoot = false;
+}
+
+async function connect() {
+  const st = $("devstatus");
+  await closePort();
+  updateButtons();
+  try {
+    port = await navigator.serial.requestPort();
+  } catch (e) { status(st, t("portcancel"), "warn"); return; }
+  try {
+    await port.open({ baudRate: 115200 });
+    reader = port.readable.getReader();
+    rxbuf = [];
+    readLoop();
+    await read(4096, 150);                 // drop anything pending
+    await write(new Uint8Array(8));        // protocol to a known state
+    await write([0x10, 0xf0, 0x10, 0xf1, 0x10, 0xf2, 0x10, 0xf3, 0x10, 0xf4]);
+    const r = await read(5, 2000);
+    log("f0..f4: " + Array.from(r).map((x) => x.toString(16).padStart(2, "0")).join(" "));
+    if (r.length !== 5) { status(st, t("noanswer"), "bad"); await closePort(); return; }
+    if (r[3] === 0xff) {
+      inBoot = true;
+      status(st, t("inboot", r[4]), "good");
+    } else {
+      const model = t("hwrev", r[2]);
+      const want = BOARDS[board()];
+      let msg = t("infw", model, `${r[3]}.${r[4]}`);
+      const known = Object.keys(BOARDS).find((k) => BOARDS[k].hwrev === r[2]);
+      if (known && known !== board()) {
+        msg = t("mismatch", model, want.name) + "\n" + msg;
+        document.querySelector(`input[name=board][value=${known}]`).checked = true;
+        fillList();
+      }
+      status(st, msg, "warn");
+      await closePort();
+    }
+  } catch (e) {
+    status(st, t("error") + e.message, "bad");
+    await closePort();
+  }
+  updateButtons();
+}
+
+async function flash() {
+  const st = $("devstatus"), bar = $("bar"), fill = bar.firstElementChild;
+  if (!image) { status(st, t("pick"), "warn"); return; }
+  if (!inBoot) return;
+  const data = image;
+  $("flash").disabled = $("connect").disabled = true;
+  bar.hidden = false; fill.style.width = "0";
+  try {
+    // flash address: always 0x08004000 (the Plus4 bootloader remaps it)
+    await write([0x22, 0xe0, 0x00, 0x40, 0x00, 0x08]);
+    for (let off = 0; off < data.length; off += 1200) {
+      const block = data.subarray(off, Math.min(off + 1200, data.length));
+      const cmd = [];
+      for (let i = 0; i < block.length; i += 255) {
+        const part = block.subarray(i, Math.min(i + 255, block.length));
+        cmd.push(0x28, 0xe4, part.length, ...part);
+      }
+      cmd.push(0x0d);                      // the echo comes back once the block is written
+      await write(cmd);
+      const ack = await read(1, 3000);
+      if (ack.length !== 1) throw new Error("no answer at byte " + off);
+      const done = off + block.length;
+      fill.style.width = (100 * done / data.length).toFixed(1) + "%";
+      status(st, t("flashing", done, data.length));
+    }
+    await write([0x20, 0xef, 0x5e]);       // reset into the new firmware
+    log("written " + data.length + " bytes, reset");
+    status(st, t("done"), "good");
+  } catch (e) {
+    log("flash: " + e.message);
+    status(st, t("lost") + "\n" + e.message, "bad");
+  }
+  await closePort();
+  $("connect").disabled = false;
+  updateButtons();
+}
+
+function updateButtons() {
+  $("flash").disabled = !(inBoot && image);
+}
+
+// ---- wiring -------------------------------------------------------------------
+document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
+  lang = b.dataset.lang; localStorage.setItem("lang", lang); render();
+  if (src() === "file") pickFile();
+}));
+document.querySelectorAll("input[name=board]").forEach((r) => r.addEventListener("change", () => {
+  if (src() === "file") pickFile(); else fillList();
+}));
+document.querySelectorAll("input[name=src]").forEach((r) => r.addEventListener("change", () => {
+  const list = src() === "list";
+  $("listrow").hidden = !list; $("filerow").hidden = list;
+  if (list) fillList(); else pickFile();
+}));
+$("fw").addEventListener("change", pickFromList);
+$("file").addEventListener("change", pickFile);
+$("connect").addEventListener("click", connect);
+$("flash").addEventListener("click", flash);
+
+if (!("serial" in navigator)) {
+  $("nosupport").hidden = false;
+  $("connect").disabled = true;
+  ["s3", "s4"].forEach((id) => $(id).classList.add("off"));
+} else {
+  navigator.serial.addEventListener("disconnect", (e) => { if (port && e.target === port) { log("disconnected"); } });
+}
+render();
+loadManifest();
+</script>
+</body>
+</html>
