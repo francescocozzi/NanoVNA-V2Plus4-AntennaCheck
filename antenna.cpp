@@ -9,7 +9,7 @@
  *
  * Layout idea inspired by NanoVNA-DipStick (HamRadioDude); the code is our own.
  *
- * One screen, 480x320 landscape:
+ * One screen, 480x320 or 320x240 landscape:
  *   left:   SWR at the target frequency (large), rating, best SWR and where,
  *           R+jX at the target, 2:1 bandwidth, SWR at the band edges,
  *           and a lengthen/shorten hint;
@@ -57,6 +57,7 @@ const int ham_bands_count = sizeof(ham_bands) / sizeof(ham_bands[0]);
 #define AC_TRACE     RGB565(255, 220,   0)
 
 // ---- layout --------------------------------------------------------------
+#if !SCR_SMALL
 #define PANEL_X      8
 #define VALUE_X      104
 #define PANEL_W      (CHART_X - 12)
@@ -64,13 +65,32 @@ const int ham_bands_count = sizeof(ham_bands) / sizeof(ham_bands[0]);
 #define CHART_Y      30
 #define CHART_W      240
 #define CHART_H      230
-#define CHART_SWR_MAX 5.0f
 #define BIG_SCALE    5
+#define LABEL_Y      30
 #define BIG_Y        44
 #define ROW_Y0       128
 #define ROW_H        22
 #define HINT_Y       244
+#define BAND_X       220
 #define CAL_X        392
+#else
+#define PANEL_X      6
+#define VALUE_X      74
+#define PANEL_W      (CHART_X - 8)
+#define CHART_X      164
+#define CHART_Y      22
+#define CHART_W      152
+#define CHART_H      170
+#define BIG_SCALE    4
+#define LABEL_Y      22
+#define BIG_Y        32
+#define ROW_Y0       84
+#define ROW_H        14
+#define HINT_Y       160
+#define BAND_X       124
+#define CAL_X        264
+#endif
+#define CHART_SWR_MAX 5.0f
 
 // ---- state ---------------------------------------------------------------
 static int8_t   ac_band = 5;          // 20m by default
@@ -117,12 +137,12 @@ static void draw_bar(void) {
   scr_bar(T_ANTENNA_CHECK_TITLE);
   char buf[16];
   chsnprintf(buf, sizeof(buf), T_BAND_FMT, ham_bands[ac_band].name);
-  scr_text(buf, 220, 7, SCR_TEXT, SCR_BAR);
+  scr_text(buf, BAND_X, SCR_BAR_TY, SCR_TEXT, SCR_BAR);
   // tapping this label opens the calibration wizard
   switch (ui_cal_state()) {
-  case 1:  scr_text(T_CAL_OK,    CAL_X, 7, SCR_GOOD, SCR_BAR); break;
-  case 2:  scr_text(T_CAL_RANGE, CAL_X, 7, SCR_WARN, SCR_BAR); break;
-  default: scr_text(T_NO_CAL,    CAL_X, 7, SCR_WARN, SCR_BAR); break;
+  case 1:  scr_text(T_CAL_OK,    CAL_X, SCR_BAR_TY, SCR_GOOD, SCR_BAR); break;
+  case 2:  scr_text(T_CAL_RANGE, CAL_X, SCR_BAR_TY, SCR_WARN, SCR_BAR); break;
+  default: scr_text(T_NO_CAL,    CAL_X, SCR_BAR_TY, SCR_WARN, SCR_BAR); break;
   }
 }
 
@@ -133,7 +153,7 @@ static const char *const row_labels[] = {
 static void draw_frame(void) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
   draw_bar();
-  scr_text(T_SWR_AT_TARGET, PANEL_X, 30, SCR_DIM, SCR_BG);
+  scr_text(T_SWR_AT_TARGET, PANEL_X, LABEL_Y, SCR_DIM, SCR_BG);
   for (int i = 0; i < 5; i++)
     scr_text(row_labels[i], PANEL_X, ROW_Y0 + i * ROW_H, SCR_DIM, SCR_BG);
   ili9341_fill(PANEL_X, ROW_Y0 - 6, PANEL_W - PANEL_X, 1, SCR_GRID);
@@ -214,7 +234,7 @@ static void draw_chart(int best_i) {
   fmt_mhz(buf, sizeof(buf), f1);
   scr_text(buf, CHART_X + CHART_W - scr_text_width(buf, 1), CHART_Y + CHART_H + 2, SCR_DIM, SCR_BG);
   scr_text("MHz", CHART_X + (CHART_W - scr_text_width("MHz", 1)) / 2, CHART_Y + CHART_H + 2, SCR_DIM, SCR_BG);
-  scr_text("2:1", CHART_X - 24, CHART_Y + y2 - FONT_GET_HEIGHT / 2, AC_LINE21, SCR_BG);
+  scr_text("2:1", CHART_X - scr_text_width("2:1", 1) - 3, CHART_Y + y2 - FONT_GET_HEIGHT / 2, AC_LINE21, SCR_BG);
 }
 
 static void draw_values(void) {
@@ -222,7 +242,7 @@ static void draw_values(void) {
   int n = points();
 
   // clear the variable areas
-  ili9341_fill(PANEL_X, BIG_Y, PANEL_W - PANEL_X, FONT_GET_HEIGHT * BIG_SCALE + 22, SCR_BG);
+  ili9341_fill(PANEL_X, BIG_Y, PANEL_W - PANEL_X, FONT_GET_HEIGHT * BIG_SCALE + 8 + SCR_RATE_SQ, SCR_BG);
   ili9341_fill(PANEL_X, HINT_Y, PANEL_W - PANEL_X, SCR_KEY_Y - HINT_Y - 2, SCR_BG);
 
   // target row is known even without data
@@ -255,7 +275,7 @@ static void draw_values(void) {
   fmt_swr(buf, sizeof(buf), st);
   int x = scr_text_scaled(buf, PANEL_X, BIG_Y, BIG_SCALE, swr_color(st), SCR_BG);
   (void)x;
-  scr_rating(PANEL_X, BIG_Y + FONT_GET_HEIGHT * BIG_SCALE + 8, st);
+  scr_rating(PANEL_X, BIG_Y + FONT_GET_HEIGHT * BIG_SCALE + (SCR_SMALL ? 5 : 8), st);
 
   // best SWR and where
   fmt_swr(a, sizeof(a), best);
@@ -344,7 +364,7 @@ static void draw_values(void) {
     }
   }
   scr_text_scaled(hint, PANEL_X, HINT_Y, 2, hc, SCR_BG);
-  if (detail[0]) scr_text(detail, PANEL_X, HINT_Y + 2 * FONT_GET_HEIGHT + 6, SCR_DIM, SCR_BG);
+  if (detail[0]) scr_text_wrap(detail, PANEL_X, HINT_Y + 2 * FONT_GET_HEIGHT + 6, PANEL_W - PANEL_X, SCR_DIM, SCR_BG);
 
   draw_chart(flat ? -1 : best_i);   // no dip line on a flat curve
 }

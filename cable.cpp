@@ -44,10 +44,32 @@ using UIHW::UIEvent;
 #define LEN_HI       52000000
 #define LONG_HI      12000000         // for cables too long for LEN_HI (about 100 m and more)
 #define X0           8
+#define TEXT_W       (LCD_WIDTH - 2 * X0)
+#if !SCR_SMALL
+#define LABEL_Y      (SCR_BAR_H + 8)
 #define BIG_Y        48
+#define BIG_SCALE    5
+#define STATUS_DY    4               // status, right of the length
+#define HINT_DY      40
+#define MSG_DY       50              // message under a scale 3 heading
 #define ROW_Y0       150
 #define ROW_H        22
+#define ROW_TY       4
 #define VAL_X        210
+#define SAVED_Y      (ROW_Y0 + 5 * ROW_H + 6)
+#else
+#define LABEL_Y      (SCR_BAR_H + 5)
+#define BIG_Y        36
+#define BIG_SCALE    4
+#define STATUS_DY    2
+#define HINT_DY      31
+#define MSG_DY       28
+#define ROW_Y0       86
+#define ROW_H        16
+#define ROW_TY       4
+#define VAL_X        124
+#define SAVED_Y      192
+#endif
 
 // ---- coax types (velocity factor in thousandths) ---------------------------
 typedef struct { const char *name; uint16_t vf; } coax_t;
@@ -141,8 +163,8 @@ static void row(int i, const char *label, const char *value, uint16_t fg) {
   int y = ROW_Y0 + i * ROW_H;
   ili9341_fill(0, y, LCD_WIDTH, ROW_H - 1, SCR_BG);
   ili9341_fill(X0, y + ROW_H - 1, LCD_WIDTH - 2 * X0, 1, SCR_BAR);
-  scr_text(label, X0, y + 4, SCR_DIM, SCR_BG);
-  scr_text(value, VAL_X, y + 4, fg, SCR_BG);
+  scr_text(label, X0, y + ROW_TY, SCR_DIM, SCR_BG);
+  scr_text(value, VAL_X, y + ROW_TY, fg, SCR_BG);
 }
 
 // =============================================================================
@@ -173,27 +195,27 @@ static void start_sweep(int64_t lo, int64_t hi, uint8_t phase) {
 static void cc_draw_big(void) {
   char buf[24];
   ili9341_fill(0, SCR_BAR_H, LCD_WIDTH, ROW_Y0 - SCR_BAR_H - 2, SCR_BG);
-  scr_text(T_LENGTH, X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
+  scr_text(T_LENGTH, X0, LABEL_Y, SCR_DIM, SCR_BG);
   if (!cc_have_line) {
-    scr_text(cc_phase == CC_IDLE ? T_PRESS_MEASURE : T_MEASURING, X0, BIG_Y + 20, SCR_DIM, SCR_BG);
+    scr_text(cc_phase == CC_IDLE ? T_PRESS_MEASURE : T_MEASURING, X0, BIG_Y + BIG_SCALE * 4, SCR_DIM, SCR_BG);
     return;
   }
   const line_t *L = &cc_line;
   bool loaded = L->mag < 0.3f;
   fmt_len(buf, sizeof(buf), length_m(L, vf()));
   uint16_t c = (loaded || L->aliased) ? SCR_WARN : SCR_TEXT;
-  int x = scr_text_scaled(buf, X0, BIG_Y, 5, c, SCR_BG);
-  scr_text_scaled("m", x + 6, BIG_Y + 5 * FONT_GET_HEIGHT - 2 * FONT_GET_HEIGHT, 2, SCR_DIM, SCR_BG);
+  int x = scr_text_scaled(buf, X0, BIG_Y, BIG_SCALE, c, SCR_BG);
+  scr_text_scaled("m", x + 6, BIG_Y + BIG_SCALE * FONT_GET_HEIGHT - 2 * FONT_GET_HEIGHT, 2, SCR_DIM, SCR_BG);
   const char *st; uint16_t sc;
   if (L->aliased)    { st = T_TOO_LONG;     sc = SCR_BAD; }
   else if (loaded)   { st = T_LOADED_END;   sc = SCR_WARN; }
   else if (L->shorted) { st = T_SHORTED_END; sc = SCR_ACCENT; }
   else               { st = T_OPEN_END;     sc = SCR_GOOD; }
-  scr_text_scaled(st, LCD_WIDTH - 8 - scr_text_width(st, 2), BIG_Y + 4, 2, sc, SCR_BG);
+  scr_text_scaled(st, LCD_WIDTH - 8 - scr_text_width(st, 2), BIG_Y + STATUS_DY, 2, sc, SCR_BG);
   const char *hint = L->aliased ? T_OVER_500M :
                      loaded ? T_FAR_END_ABSORBS :
                      L->shorted ? T_SHORT_AT_FAR_END : "";
-  scr_text(hint, LCD_WIDTH - 8 - scr_text_width(hint, 1), BIG_Y + 40, SCR_DIM, SCR_BG);
+  scr_text(hint, LCD_WIDTH - 8 - scr_text_width(hint, 1), BIG_Y + HINT_DY, SCR_DIM, SCR_BG);
 }
 
 static void cc_draw_rows(void) {
@@ -220,13 +242,22 @@ static void cc_draw_rows(void) {
   else chsnprintf(buf, sizeof(buf), "-");
   row(4, T_LOSS_PER_100M, buf, SCR_TEXT);
   ili9341_fill(0, ROW_Y0 + 5 * ROW_H, LCD_WIDTH, SCR_KEY_Y - ROW_Y0 - 5 * ROW_H, SCR_BG);
-  scr_text(T_CABLE_HINT, X0, ROW_Y0 + 5 * ROW_H + 2, SCR_DIM, SCR_BG);
+  scr_text_wrap(T_CABLE_HINT, X0, ROW_Y0 + 5 * ROW_H + 2, TEXT_W, SCR_DIM, SCR_BG);
 }
 
 // ---- loss table ----------------------------------------------------------------
 #define TBL_ROWS   7
-#define TBL_H      36
-#define TBL_W      240
+#define TBL_H      ((SCR_KEY_Y - SCR_BAR_H - 4) / TBL_ROWS)
+#define TBL_W      (LCD_WIDTH / 2)
+#if !SCR_SMALL
+#define TBL_VAL_X  100
+#define TBL_TY     4
+#define TBL_LINE2  15
+#else
+#define TBL_VAL_X  64
+#define TBL_TY     3
+#define TBL_LINE2  11
+#endif
 
 static void tbl_draw_cell(int i) {
   char buf[32];
@@ -235,21 +266,21 @@ static void tbl_draw_cell(int i) {
   ili9341_fill(x, y, TBL_W, TBL_H - 1, SCR_BG);
   ili9341_fill(x + X0, y + TBL_H - 1, TBL_W - 2 * X0, 1, SCR_BAR);
   scr_text_scaled(ham_bands[i].name, x + X0, y + (TBL_H - 2 * FONT_GET_HEIGHT) / 2, 2, SCR_TEXT, SCR_BG);
-  int ty = y + 4;
+  int ty = y + TBL_TY;
   if (i == tbl_i && tbl_state[i] == 0) {
-    scr_text(T_MEASURING, x + 100, ty, SCR_ACCENT, SCR_BG);
+    scr_text(T_MEASURING, x + TBL_VAL_X, ty, SCR_ACCENT, SCR_BG);
     return;
   }
   if (tbl_state[i] == 0) return;
   bool tiny = tbl_loss[i] < 0.05f;
   if (tiny) chsnprintf(buf, sizeof(buf), "< 0.05 dB");
   else chsnprintf(buf, sizeof(buf), "%.2f dB", tbl_loss[i]);
-  scr_text(buf, x + 100, ty, tbl_state[i] == 2 ? SCR_WARN : SCR_ACCENT, SCR_BG);
+  scr_text(buf, x + TBL_VAL_X, ty, tbl_state[i] == 2 ? SCR_WARN : SCR_ACCENT, SCR_BG);
   float m = cc_have_line ? length_m(&cc_line, vf()) : 0;
   if (tbl_state[i] == 2) chsnprintf(buf, sizeof(buf), T_NO_CAL_SHORT);
   else if (m >= 1.f && !tiny) chsnprintf(buf, sizeof(buf), "%.1f /100 m", tbl_loss[i] * 100.f / m);
   else buf[0] = 0;
-  scr_text(buf, x + 100, ty + 15, SCR_DIM, SCR_BG);
+  scr_text(buf, x + TBL_VAL_X, ty + TBL_LINE2, SCR_DIM, SCR_BG);
 }
 
 static void tbl_start_band(int i) {
@@ -437,30 +468,29 @@ static void ct_draw_body(void) {
   if (ct_state != CT_RESULT) {
     bool open = ct_state == CT_OPEN || ct_state == CT_OPEN_RUN;
     bool run = ct_state == CT_OPEN_RUN || ct_state == CT_SHORT_RUN;
-    scr_text(open ? T_STEP_1_OF_2 : T_STEP_2_OF_2, X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
+    scr_text(open ? T_STEP_1_OF_2 : T_STEP_2_OF_2, X0, LABEL_Y, SCR_DIM, SCR_BG);
     scr_text_scaled(open ? T_FAR_END_OPEN : T_FAR_END_SHORTED, X0, BIG_Y, 3,
                     SCR_ACCENT, SCR_BG);
-    scr_text(open ? T_CT_CONNECT_OPEN
-                  : T_CT_SHORT_END,
-             X0, BIG_Y + 50, SCR_TEXT, SCR_BG);
-    scr_text(run ? T_CT_MEASURING : T_THEN_PRESS_MEASURE,
-             X0, BIG_Y + 70, run ? SCR_ACCENT : SCR_TEXT, SCR_BG);
+    int y = scr_text_wrap(open ? T_CT_CONNECT_OPEN : T_CT_SHORT_END,
+                          X0, BIG_Y + MSG_DY, TEXT_W, SCR_TEXT, SCR_BG);
+    if (!SCR_SMALL) y = BIG_Y + 70;
+    scr_text_wrap(run ? T_CT_MEASURING : T_THEN_PRESS_MEASURE,
+                  X0, y, TEXT_W, run ? SCR_ACCENT : SCR_TEXT, SCR_BG);
     ct_draw_len_row(1);
-    scr_text(T_CT_LEN_HINT, X0, ROW_Y0 + 2 * ROW_H + 4, SCR_DIM, SCR_BG);
+    scr_text_wrap(T_CT_LEN_HINT, X0, ROW_Y0 + 2 * ROW_H + 4, TEXT_W, SCR_DIM, SCR_BG);
     return;
   }
-  scr_text(T_IMPEDANCE_Z0, X0, SCR_BAR_H + 8, SCR_DIM, SCR_BG);
+  scr_text(T_IMPEDANCE_Z0, X0, LABEL_Y, SCR_DIM, SCR_BG);
   if (ct_points < 3) {
     scr_text_scaled(T_NO_READING, X0, BIG_Y, 3, SCR_BAD, SCR_BG);
-    scr_text(ct_points < 0 ? T_CT_SAME_TWICE
-                           : T_CT_TOO_SHORT,
-             X0, BIG_Y + 50, SCR_TEXT, SCR_BG);
+    scr_text_wrap(ct_points < 0 ? T_CT_SAME_TWICE : T_CT_TOO_SHORT,
+                  X0, BIG_Y + MSG_DY, TEXT_W, SCR_TEXT, SCR_BG);
   } else {
     chsnprintf(buf, sizeof(buf), "%.1f", ct_z0);
-    int x = scr_text_scaled(buf, X0, BIG_Y, 5, SCR_TEXT, SCR_BG);
-    scr_text_scaled(S_OHM, x + 6, BIG_Y + 5 * FONT_GET_HEIGHT - 2 * FONT_GET_HEIGHT, 2, SCR_DIM, SCR_BG);
+    int x = scr_text_scaled(buf, X0, BIG_Y, BIG_SCALE, SCR_TEXT, SCR_BG);
+    scr_text_scaled(S_OHM, x + 6, BIG_Y + BIG_SCALE * FONT_GET_HEIGHT - 2 * FONT_GET_HEIGHT, 2, SCR_DIM, SCR_BG);
     chsnprintf(buf, sizeof(buf), T_FROM_POINTS_FMT, ct_points);
-    scr_text(buf, LCD_WIDTH - 8 - scr_text_width(buf, 1), BIG_Y + 4, SCR_DIM, SCR_BG);
+    scr_text(buf, LCD_WIDTH - 8 - scr_text_width(buf, 1), BIG_Y + STATUS_DY, SCR_DIM, SCR_BG);
   }
   if (ct_vf > 0) chsnprintf(buf, sizeof(buf), "%.3f", ct_vf);
   else chsnprintf(buf, sizeof(buf), ct_len_cm > 0 ? "-" : T_SET_YOUR_LENGTH);
@@ -473,7 +503,7 @@ static void ct_draw_body(void) {
   if (d > 0) chsnprintf(buf, sizeof(buf), "%.2f m", d * 1e-9f * C_MPS);
   else chsnprintf(buf, sizeof(buf), "-");
   row(3, T_ELECTRICAL_LENGTH, buf, SCR_TEXT);
-  scr_text(T_CT_USE_VF_HINT, X0, ROW_Y0 + 4 * ROW_H + 6, SCR_DIM, SCR_BG);
+  scr_text_wrap(T_CT_USE_VF_HINT, X0, ROW_Y0 + 4 * ROW_H + 6, TEXT_W, SCR_DIM, SCR_BG);
 }
 
 static void ct_keys(void) {
@@ -628,8 +658,7 @@ void coax_process(UIEvent evt) {
       if (v > 1000) v = 1000;
       coaxes[CUSTOM].vf = (uint16_t)v;
       cc_coax = CUSTOM;
-      scr_text(T_SAVED_AS_CUSTOM, X0,
-               ROW_Y0 + 5 * ROW_H + 6, SCR_GOOD, SCR_BG);
+      scr_text(T_SAVED_AS_CUSTOM, X0, SAVED_Y, SCR_GOOD, SCR_BG);
     } else if (ct_state == CT_SHORT) {
       ct_set_state(CT_OPEN);
     }

@@ -35,17 +35,37 @@ using UIHW::UIEvent;
 
 // ---- layout --------------------------------------------------------------
 #define X0         8
+#define METER_X    8
+#define METER_W    (LCD_WIDTH - 2 * METER_X)
+#if !SCR_SMALL
 #define FREQ_Y     44
+#define STEP_Y     (FREQ_Y + 12)  // step: right of the frequency
 #define SWR_Y      104
 #define SWR_SCALE  5
+#define LABEL_DY   14             // label above a value
 #define COL_X      250
 #define VAL_X      356
 #define ROW_Y0     98
 #define ROW_H      22
-#define METER_X    8
-#define METER_W    464
 #define METER_Y    236
 #define METER_H    16
+#define METER_LBL  18
+#define TICK_DY    6
+#else
+#define FREQ_Y     32
+#define STEP_Y     (FREQ_Y + 24)  // step: under the frequency, on the right
+#define SWR_Y      84
+#define SWR_SCALE  4
+#define LABEL_DY   11
+#define COL_X      150
+#define VAL_X      222
+#define ROW_Y0     72
+#define ROW_H      13
+#define METER_Y    166
+#define METER_H    12
+#define METER_LBL  13
+#define TICK_DY    4
+#endif
 #define METER_MAX  5.0f
 
 // ---- state ---------------------------------------------------------------
@@ -77,12 +97,12 @@ static void draw_freq(void) {
   int32_t hz = (int32_t)(tn_freq % 1000000);
   chsnprintf(buf, sizeof(buf), "%d.%03d %03d", (int)(tn_freq / 1000000),
              (int)(hz / 1000), (int)(hz % 1000));
-  ili9341_fill(X0, FREQ_Y, COL_X - X0 + 100, 3 * FONT_GET_HEIGHT, SCR_BG);
+  ili9341_fill(X0, FREQ_Y, SCR_SMALL ? LCD_WIDTH - 2 * X0 : COL_X - X0 + 100, 3 * FONT_GET_HEIGHT, SCR_BG);
   int x = scr_text_scaled(buf, X0, FREQ_Y, 3, SCR_TEXT, SCR_BG);
   scr_text("MHz", x + 6, FREQ_Y + 3 * FONT_GET_HEIGHT - FONT_GET_HEIGHT, SCR_DIM, SCR_BG);
   chsnprintf(buf, sizeof(buf), T_STEP_FMT, tn_step_names[tn_step]);
-  ili9341_fill(LCD_WIDTH - 120, FREQ_Y + 12, 112, FONT_STR_HEIGHT, SCR_BG);
-  scr_text(buf, LCD_WIDTH - 8 - scr_text_width(buf, 1), FREQ_Y + 12, SCR_ACCENT, SCR_BG);
+  ili9341_fill(LCD_WIDTH - 120, STEP_Y, 112, FONT_STR_HEIGHT, SCR_BG);
+  scr_text(buf, LCD_WIDTH - 8 - scr_text_width(buf, 1), STEP_Y, SCR_ACCENT, SCR_BG);
 }
 
 static void draw_row(int i, const char *value, uint16_t fg) {
@@ -115,15 +135,15 @@ static void draw_meter_frame(void) {
   static const float ticks[] = { 1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 5.0f };
   static const char *const names[] = { "1", "1.5", "2", "3", "4", "5" };
   ili9341_fill(0, METER_Y - 6, LCD_WIDTH, METER_H + 30, SCR_BG);
-  scr_text("SWR", METER_X, METER_Y - 18, SCR_DIM, SCR_BG);
-  scr_text(T_BEST, LCD_WIDTH - 8 - scr_text_width(T_BEST "  ", 1) - 40, METER_Y - 18, SCR_DIM, SCR_BG);
+  scr_text("SWR", METER_X, METER_Y - METER_LBL, SCR_DIM, SCR_BG);
+  scr_text(T_BEST, LCD_WIDTH - 8 - scr_text_width(T_BEST "  ", 1) - 40, METER_Y - METER_LBL, SCR_DIM, SCR_BG);
   for (unsigned i = 0; i < sizeof(ticks) / sizeof(ticks[0]); i++) {
     int x = meter_x(ticks[i]);
     int w = scr_text_width(names[i], 1);
     int tx = x - w / 2;
     if (tx < 0) tx = 0;
     if (tx + w > LCD_WIDTH) tx = LCD_WIDTH - w;
-    scr_text(names[i], tx, METER_Y + METER_H + 6, SCR_DIM, SCR_BG);
+    scr_text(names[i], tx, METER_Y + METER_H + TICK_DY, SCR_DIM, SCR_BG);
   }
   draw_meter(1.f);
 }
@@ -131,10 +151,10 @@ static void draw_meter_frame(void) {
 static void draw_best(void) {
   char buf[12];
   int x = LCD_WIDTH - 8 - 40;
-  ili9341_fill(x, METER_Y - 18, 40, FONT_STR_HEIGHT, SCR_BG);
+  ili9341_fill(x, METER_Y - METER_LBL, 40, FONT_STR_HEIGHT, SCR_BG);
   if (tn_best < 50.f) {
     fmt_swr(buf, sizeof(buf), tn_best);
-    scr_text(buf, x, METER_Y - 18, SCR_TEXT, SCR_BG);
+    scr_text(buf, x, METER_Y - METER_LBL, SCR_TEXT, SCR_BG);
   }
 }
 
@@ -142,10 +162,10 @@ static void draw_frame(void) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
   scr_bar(T_TUNE_MODE_TITLE);
   scr_cal_label(LCD_WIDTH - 8);
-  scr_text(T_FREQUENCY, X0, FREQ_Y - 14, SCR_DIM, SCR_BG);
+  scr_text(T_FREQUENCY, X0, FREQ_Y - LABEL_DY, SCR_DIM, SCR_BG);
   scr_text(T_TAP_FREQ_TO_TYPE, LCD_WIDTH - 8 -
-           scr_text_width(T_TAP_FREQ_TO_TYPE, 1), FREQ_Y - 14, SCR_DIM, SCR_BG);
-  scr_text("SWR", X0, SWR_Y - 14, SCR_DIM, SCR_BG);
+           scr_text_width(T_TAP_FREQ_TO_TYPE, 1), FREQ_Y - LABEL_DY, SCR_DIM, SCR_BG);
+  scr_text("SWR", X0, SWR_Y - LABEL_DY, SCR_DIM, SCR_BG);
   for (int i = 0; i < ROWS; i++)
     scr_text(row_labels[i], COL_X, ROW_Y0 + i * ROW_H, SCR_DIM, SCR_BG);
   draw_meter_frame();
@@ -156,8 +176,8 @@ static void draw_frame(void) {
 }
 
 static void draw_waiting(void) {
-  ili9341_fill(X0, SWR_Y, COL_X - X0 - 8, SWR_SCALE * FONT_GET_HEIGHT + 24, SCR_BG);
-  scr_text(T_MEASURING, X0, SWR_Y + 20, SCR_DIM, SCR_BG);
+  ili9341_fill(X0, SWR_Y, COL_X - X0 - 8, SWR_SCALE * FONT_GET_HEIGHT + 8 + SCR_RATE_SQ + 4, SCR_BG);
+  scr_text(T_MEASURING, X0, SWR_Y + SWR_SCALE * FONT_GET_HEIGHT / 2, SCR_DIM, SCR_BG);
   for (int i = 0; i < ROWS; i++) draw_row(i, "", SCR_TEXT);
 }
 
@@ -195,7 +215,7 @@ void tune_on_sweep(void) {
   fmt_swr(buf, sizeof(buf), s);
   ili9341_fill(X0, SWR_Y, COL_X - X0 - 8, SWR_SCALE * FONT_GET_HEIGHT, SCR_BG);
   scr_text_scaled(buf, X0, SWR_Y, SWR_SCALE, swr_color(s), SCR_BG);
-  scr_rating(X0, SWR_Y + SWR_SCALE * FONT_GET_HEIGHT + 8, s);
+  scr_rating(X0, SWR_Y + SWR_SCALE * FONT_GET_HEIGHT + (SCR_SMALL ? 5 : 8), s);
 
   float r, x;
   rf_z(g, &r, &x);
@@ -279,7 +299,7 @@ void tune_process(UIEvent evt) {
   case 2: next_step(); break;
   case 3: ui_fullscreen_exit(); break;
   default:
-    if (y >= FREQ_Y - 14 && y < FREQ_Y + 3 * FONT_GET_HEIGHT + 4) {
+    if (y >= FREQ_Y - LABEL_DY && y < FREQ_Y + 3 * FONT_GET_HEIGHT + 4) {
       keypad_open(T_TUNE_FREQUENCY, "MHz", 6, FREQUENCY_MIN, FREQUENCY_MAX, tn_freq, tune_typed);
       break;
     }

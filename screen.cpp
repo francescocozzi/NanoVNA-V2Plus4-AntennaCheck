@@ -13,6 +13,7 @@
 #include "Font.h"
 #include "plot.hpp"
 #include <mculib/printf.hpp>
+#include <string.h>
 
 int scr_text_width(const char *s, int scale) {
   int w = 0;
@@ -50,6 +51,46 @@ int scr_text_scaled(const char *s, int x, int y, int scale, uint16_t fg, uint16_
   return x;
 }
 
+int scr_text_wrap(const char *s, int x, int y, int w, uint16_t fg, uint16_t bg) {
+  char line[96];
+  while (*s) {
+    // the longest run of whole words that fits; a single long word is cut
+    int n = 0, cut = 0, width = 0;
+    while (s[n] && n < (int)sizeof(line) - 1) {
+      width += FONT_GET_WIDTH((uint8_t)s[n]);
+      if (width > w) break;
+      n++;
+      if (s[n] == ' ' || s[n] == 0) cut = n;
+    }
+    if (!s[n]) cut = n;
+    if (cut == 0) cut = n ? n : 1;
+    memcpy(line, s, cut);
+    line[cut] = 0;
+    scr_text(line, x, y, fg, bg);
+    y += SCR_LINE_H;
+    s += cut;
+    while (*s == ' ') s++;
+  }
+  return y;
+}
+
+int scr_para(const char *const *lines, int n, int x, int y, int w, uint16_t fg, uint16_t bg) {
+  char buf[320];
+  int len = 0;
+  for (int i = 0; i <= n; i++) {
+    if (i == n || !lines[i][0]) {
+      buf[len] = 0;
+      if (len) y = scr_text_wrap(buf, x, y, w, fg, bg);
+      if (i < n) y += SCR_LINE_H / 2;
+      len = 0;
+      continue;
+    }
+    if (len && len < (int)sizeof(buf) - 1) buf[len++] = ' ';
+    for (const char *s = lines[i]; *s && len < (int)sizeof(buf) - 1; ) buf[len++] = *s++;
+  }
+  return y;
+}
+
 void scr_key(int i, const char *label, bool primary) {
   int x = i * SCR_KEY_W;
   if (!label || !label[0]) {
@@ -70,7 +111,7 @@ int scr_key_at(int x, int y) {
 
 void scr_bar(const char *title) {
   ili9341_fill(0, 0, LCD_WIDTH, SCR_BAR_H, SCR_BAR);
-  scr_text(title, 8, 7, SCR_ACCENT, SCR_BAR);
+  scr_text(title, 8, SCR_BAR_TY, SCR_ACCENT, SCR_BAR);
 }
 
 void scr_list_row(int row, int num, const char *label, const char *value, bool selected) {
@@ -83,7 +124,7 @@ void scr_list_row(int row, int num, const char *label, const char *value, bool s
   n[0] = '0' + (num / 10) % 10; n[1] = '0' + num % 10; n[2] = 0;
   int ty = y + (SCR_ROW_H - FONT_GET_HEIGHT) / 2;
   scr_text(n, 12, ty, SCR_DIM, bg);
-  scr_text_scaled(label, 38, y + (SCR_ROW_H - 2 * FONT_GET_HEIGHT) / 2, 2,
+  scr_text_scaled(label, SCR_SMALL ? 30 : 38, y + (SCR_ROW_H - 2 * FONT_GET_HEIGHT) / 2, 2,
                   selected ? SCR_ACCENT : SCR_TEXT, bg);
   if (value && value[0])
     scr_text(value, LCD_WIDTH - 12 - scr_text_width(value, 1), ty,
@@ -137,10 +178,11 @@ void scr_rating(int x, int y, float st) {
   uint16_t c = swr_color(st);
   int w = 0;   // the widest word depends on the language
   for (int i = 1; i <= 5; i++) { int t = scr_text_width(rating[i], 1); if (t > w) w = t; }
-  ili9341_fill(x, y, 90 + w, 12, SCR_BG);
+  const int step = SCR_RATE_SQ + SCR_RATE_SQ / 3, tx = 5 * step + SCR_RATE_SQ / 2;
+  ili9341_fill(x, y, tx + w, SCR_RATE_SQ, SCR_BG);
   for (int i = 0; i < 5; i++)
-    ili9341_fill(x + i * 16, y, 12, 12, i < squares ? c : SCR_KEY);
-  scr_text(rating[squares], x + 90, y + 1, c, SCR_BG);
+    ili9341_fill(x + i * step, y, SCR_RATE_SQ, SCR_RATE_SQ, i < squares ? c : SCR_KEY);
+  scr_text(rating[squares], x + tx, y + (SCR_RATE_SQ - FONT_GET_HEIGHT) / 2, c, SCR_BG);
 }
 
 void scr_cal_label(int right) {
@@ -149,6 +191,6 @@ void scr_cal_label(int right) {
   int w = scr_text_width(T_CAL_RANGE, 1), t;   // widest of the three, per language
   if ((t = scr_text_width(T_CAL_OK, 1)) > w) w = t;
   if ((t = scr_text_width(T_NO_CAL, 1)) > w) w = t;
-  ili9341_fill(right - w, 4, w, SCR_BAR_H - 8, SCR_BAR);
-  scr_text(s, right - scr_text_width(s, 1), 7, st == 1 ? SCR_GOOD : SCR_WARN, SCR_BAR);
+  ili9341_fill(right - w, 2, w, SCR_BAR_H - 4, SCR_BAR);
+  scr_text(s, right - scr_text_width(s, 1), SCR_BAR_TY, st == 1 ? SCR_GOOD : SCR_WARN, SCR_BAR);
 }

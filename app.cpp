@@ -141,7 +141,12 @@ static void show_version(void)
   y += 2 * FONT_GET_HEIGHT + 8;
   static const char *const lines[] = {
     T_ABOUT_LINE1,
+#if !SCR_SMALL
     "https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck",
+#else
+    "github.com/francescocozzi/",
+    "  NanoVNA-V2Plus4-AntennaCheck",
+#endif
     T_ABOUT_LINE2,
     T_ABOUT_LINE3,
     "",
@@ -149,11 +154,11 @@ static void show_version(void)
     T_BUILD_TIME_LABEL __DATE__ " " __TIME__,
     T_BOARD_LABEL BOARD_NAME,
   };
-  for (unsigned i = 0; i < sizeof(lines) / sizeof(lines[0]); i++, y += FONT_STR_HEIGHT + 5)
-    ili9341_drawstring(lines[i], x, y);
+  for (unsigned i = 0; i < sizeof(lines) / sizeof(lines[0]); i++)
+    y = lines[i][0] ? scr_text_wrap(lines[i], x, y, LCD_WIDTH - 2 * x, SCR_TEXT, SCR_BG) : y + SCR_LINE_H / 2;
   chsnprintf(buf, sizeof(buf), "SN: %08x-%08x-%08x", deviceID[0], deviceID[1], deviceID[2]);
-  ili9341_drawstring(buf, x, y);
-  scr_text(T_TOUCH_TO_GO_BACK, x, SCR_KEY_Y + 8, SCR_DIM, SCR_BG);
+  scr_text_wrap(buf, x, y, LCD_WIDTH - 2 * x, SCR_TEXT, SCR_BG);
+  scr_text_wrap(T_TOUCH_TO_GO_BACK, x, SCR_KEY_Y + 8, LCD_WIDTH - 2 * x, SCR_DIM, SCR_BG);
   wait_touch_or_click();
   uiEnableProcessing();
 }
@@ -162,7 +167,7 @@ void show_dmesg(void)
 {
   uiDisableProcessing();
   info_screen(T_MESSAGES_TITLE);
-  const int maxLines = 22;
+  const int maxLines = (LCD_HEIGHT - SCR_BAR_H - 4) / (SCR_SMALL ? 10 : 13);
   const char *msg = dmesg();
   const char *end = msg + strlen(msg);
   // keep only the last maxLines lines
@@ -182,7 +187,7 @@ void show_dmesg(void)
     int len = (i < maxLines - 1) ? (lines[i + 1] - lines[i]) : (end - lines[i]);
     if (len > 0) len--;
     ili9341_drawstring(lines[i], len, 8, y);
-    y += 13;
+    y += SCR_SMALL ? 10 : 13;
   }
   wait_touch_or_click();
   uiEnableProcessing();
@@ -192,16 +197,17 @@ void show_message(const char *title, const char *message, int fg, int bg)
 {
   (void)fg; (void)bg;
   info_screen(title);
-  ili9341_drawstring(message, 8, SCR_BAR_H + 12);
+  scr_text_wrap(message, 8, SCR_BAR_H + 12, LCD_WIDTH - 16, SCR_TEXT, SCR_BG);
 }
 
 void ui_enter_bootload(void)
 {
   uiDisableProcessing();
   info_screen(T_FW_UPDATE_TITLE);
-  ili9341_drawstring(T_DFU_LINE1, 8, SCR_BAR_H + 12);
-  ili9341_drawstring(T_DFU_LINE2, 8, SCR_BAR_H + 30);
-  ili9341_drawstring(T_DFU_LINE3, 8, SCR_BAR_H + 48);
+  int y = SCR_BAR_H + 12;
+  y = scr_text_wrap(T_DFU_LINE1, 8, y, LCD_WIDTH - 16, SCR_TEXT, SCR_BG);
+  y = scr_text_wrap(T_DFU_LINE2, 8, y, LCD_WIDTH - 16, SCR_TEXT, SCR_BG);
+  scr_text_wrap(T_DFU_LINE3, 8, y, LCD_WIDTH - 16, SCR_TEXT, SCR_BG);
   UIActions::enterBootload();
 }
 
@@ -209,9 +215,10 @@ void ui_mode_usb(void)
 {
   usb_mode = true;
   info_screen(T_USB_MODE);
-  scr_text_scaled(T_USB_MODE, 8, 80, 4, SCR_ACCENT, SCR_BG);
-  ili9341_drawstring(T_USB_LINE1, 8, 150);
-  ili9341_drawstring(T_USB_LINE2, 8, 168);
+  const int y = LCD_HEIGHT / 4, s = SCR_SMALL ? 3 : 4;
+  scr_text_scaled(T_USB_MODE, 8, y, s, SCR_ACCENT, SCR_BG);
+  int y2 = scr_text_wrap(T_USB_LINE1, 8, y + s * FONT_GET_HEIGHT + 20, LCD_WIDTH - 16, SCR_TEXT, SCR_BG);
+  scr_text_wrap(T_USB_LINE2, 8, y2, LCD_WIDTH - 16, SCR_TEXT, SCR_BG);
 }
 
 void ui_mode_normal(void)
@@ -341,7 +348,7 @@ static void list_draw(void) {
   } else {
     int st = ui_cal_state();
     const char *s = st == 1 ? T_CAL_OK : st == 2 ? T_CAL_RANGE : T_NO_CAL;
-    scr_text(s, LCD_WIDTH - 8 - scr_text_width(s, 1), 7, st == 1 ? SCR_GOOD : SCR_WARN, SCR_BAR);
+    scr_text(s, LCD_WIDTH - 8 - scr_text_width(s, 1), SCR_BAR_TY, st == 1 ? SCR_GOOD : SCR_WARN, SCR_BAR);
   }
   for (int r = 0; r < SCR_ROWS; r++) {
     if (list_top + r < cur_list->count) list_row(list_top + r);

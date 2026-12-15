@@ -28,3 +28,11 @@ After every build check: SP = 0x2000BA10, magic 0xdeadbabf at offset 0x800, imag
   a NOP before CASET and short windows make it worse. A single read covers the whole screen, at PCLK/16, sent row by row.
 - WARNING: the repo's gd32f303cc_with_bootloader_plus4.ld links at 0x08000000: NEVER use it.
 - With an ST-Link, the repo's linker script would overwrite the bootloader and the system layer.
+
+## V2_2 (2.8") notes
+- Open source bootloader; application at 0x08004000, 112 KB (`gd32f303cc_with_bootloader.ld`), save area from 0x08020000 (2 KB config + 7 slots).
+- No VNA-R system layer: `BOARD_REVISION` 2 takes the `BOARD_REVISION < 4` paths of main2.cpp (sweep in the application).
+- `BOARD_REVISION_MAGIC` 0xdeadbabb at offset 0x800 (Plus4: 0xdeadbabf). The web flasher tells the images apart by it.
+- ILI9341 320x240, 16 bit, 5x7 font (`Font5x7.c`, with the same accented letters at 0x80-0x8b as `Font7x13b.c`).
+- `tools/lang_gen.py` measures the texts with the 4" font only; on 2.8" the long texts are wrapped (`scr_text_wrap`, `scr_para`).
+- genlink.py (libopencm3) needs a `python` command: without it `-mcpu=` stays empty.

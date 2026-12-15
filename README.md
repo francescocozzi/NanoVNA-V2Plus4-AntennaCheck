@@ -1,6 +1,7 @@
 # NanoVNA V2 Plus4 — Antenna Check firmware (IZ7KHR)
 
 Alternative firmware for the **NanoVNA V2 Plus4** (NanoRFE/HCXQS, S-A-A-2),
+and, as a test build, for the **S-A-A-2 / NanoVNA V2_2** with the 2.8" screen,
 based on the open source NanoVNA V2 firmware (edy555 et al., OwOComm) and meant
 for field work on amateur radio antennas: SWR dip, 2:1 bandwidth, band presets,
 lengthen/shorten hint.
@@ -131,6 +132,35 @@ programs such as NanoVNA-QT still work.
 - [x] Settings kept across power-off: band, chart, scan group, coax type and Custom VF, Coax Test length, Tune Mode frequency and step
 - [x] Interface languages: English and Italian, one binary per language
 
+## Web flasher
+**<https://francescocozzi.github.io/NanoVNA-V2Plus4-AntennaCheck/>** loads
+the firmware from the browser (Chrome or Edge on a computer, through Web
+Serial): choose the model and the release, put the instrument in update mode,
+connect, flash. It refuses an image built for the other model: the board is
+read from the word at offset 0x800 of the image (`BOARD_REVISION_MAGIC`), and
+from the instrument itself when its firmware is running. It also loads a
+`.bin` from disk, the official firmware included.
+
+The site is `flasher/index.html` plus the `.bin` files of the releases,
+published by `.github/workflows/flasher.yml` at every release
+(`tools/build_flasher_site.py` builds it; pre-releases are listed as test builds).
+
+## V2_2 (2.8") build
+The S-A-A-2 V2_2 has the open source bootloader (application at 0x08004000)
+and no closed system layer: the sweep runs in this firmware, with the original
+NanoVNA V2 code. The pages have a second layout for 320x240 and the 5x7 font
+(`SCR_SMALL` in `screen.hpp`); long texts are wrapped there. **Not yet tried on
+the instrument.**
+
+    make clean
+    make BOARDNAME=board_v2_2 \
+      EXTRA_CFLAGS="-DSWEEP_POINTS_MAX=201 -DSAVEAREA_MAX=7" \
+      LDSCRIPT=./gd32f303cc_with_bootloader.ld SRCLIBDIR=$PWD/libopencm3/lib
+
+Run `make clean` when switching board: the objects are shared. The settings
+of the official firmware are not compatible: after the first flash, do the
+touch and instrument calibrations again.
+
 ## Building
 You need **Arm GNU Toolchain 16.2.Rel1** (`arm-none-eabi`, with newlib).
 On macOS: `brew install --cask gcc-arm-embedded`. The Homebrew formula
@@ -164,11 +194,12 @@ stops it when a text:
 
 A key missing from the file stays in English, with a warning. The font has
 ASCII plus à è é ì ò ù À È É Ì Ò Ù; other letters need new glyphs in
-`Font7x13b.c` and an entry in `ACCENTS` in `tools/lang_gen.py`. Texts with
+`Font7x13b.c` and `Font5x7.c` (the 2.8" font) and an entry in `ACCENTS` in `tools/lang_gen.py`. Texts with
 placeholders are measured without what fills them, so look at those pages
 on the instrument: `tools/nanovna_screenshot.py` captures them over USB.
 
 ## Flashing
+The [web flasher](https://francescocozzi.github.io/NanoVNA-V2Plus4-AntennaCheck/) is the easiest way.
 Ready-made binaries are on the [Releases](https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck/releases)
 page. This is unofficial firmware: use it at your own risk, and keep the
 firmware file your instrument came with (from its maker) to go back to it the

@@ -37,11 +37,38 @@ static const char *const ch_names[CH_COUNT]  = { "SWR", "Smith", "R + jX" };
 
 // ---- layout --------------------------------------------------------------
 #define X0        8
+#if !SCR_SMALL
 #define AREA_X    196
 #define AREA_Y    30
 #define AREA_W    276
 #define AREA_H    232
 #define SM_R      114                          // Smith chart radius
+#define PANEL_H   200
+// left panel, from AREA_Y
+#define P_FREQ    14
+#define P_MHZ     25
+#define P_SWRL    46
+#define P_SWR     60
+#define P_Z       104
+#define P_RL      124
+#define P_BAND    150
+#define P_HELP    210
+#else
+#define AREA_X    136
+#define AREA_Y    22
+#define AREA_W    180
+#define AREA_H    174
+#define SM_R      85
+#define PANEL_H   126
+#define P_FREQ    11
+#define P_MHZ     18
+#define P_SWRL    34
+#define P_SWR     44
+#define P_Z       74
+#define P_RL      88
+#define P_BAND    106
+#define P_HELP    150
+#endif
 #define SM_CX     (AREA_W / 2)                 // centre, relative to the area
 #define SM_CY     (AREA_H / 2)
 #define SWR_MAX   5.0f
@@ -101,24 +128,24 @@ static int best_index(void) {
 // ---- left panel ----------------------------------------------------------------
 static void draw_panel(void) {
   char buf[32], f[16];
-  int w = AREA_X - 8;
-  ili9341_fill(0, AREA_Y, w, 200, SCR_BG);
+  int w = AREA_X - (SCR_SMALL ? 4 : 8);
+  ili9341_fill(0, AREA_Y, w, PANEL_H, SCR_BG);
   scr_text(T_MARKER, X0, AREA_Y, SCR_DIM, SCR_BG);
   if (!ch_valid) {
-    scr_text(T_MEASURING, X0, AREA_Y + 24, SCR_DIM, SCR_BG);
+    scr_text(T_MEASURING, X0, AREA_Y + P_SWRL / 2, SCR_DIM, SCR_BG);
     return;
   }
   complexf g = measured[0][ch_marker];
   int64_t hz = ui_frequency_at(ch_marker);
   int32_t khz = (int32_t)((hz + 50) / 100);   // 100 Hz resolution
   chsnprintf(f, sizeof(f), "%d.%04d", (int)(khz / 10000), (int)(khz % 10000));
-  int x = scr_text_scaled(f, X0, AREA_Y + 14, 2, SCR_TEXT, SCR_BG);
-  scr_text("MHz", x + 4, AREA_Y + 25, SCR_DIM, SCR_BG);
+  int x = scr_text_scaled(f, X0, AREA_Y + P_FREQ, 2, SCR_TEXT, SCR_BG);
+  scr_text("MHz", x + (SCR_SMALL ? 2 : 4), AREA_Y + P_MHZ, SCR_DIM, SCR_BG);
 
   float s = rf_swr(g);
-  scr_text("SWR", X0, AREA_Y + 46, SCR_DIM, SCR_BG);
+  scr_text("SWR", X0, AREA_Y + P_SWRL, SCR_DIM, SCR_BG);
   fmt_swr(buf, sizeof(buf), s);
-  scr_text_scaled(buf, X0, AREA_Y + 60, 3, swr_color(s), SCR_BG);
+  scr_text_scaled(buf, X0, AREA_Y + P_SWR, 3, swr_color(s), SCR_BG);
 
   float r, xr;
   rf_z(g, &r, &xr);
@@ -127,19 +154,19 @@ static void draw_panel(void) {
   if (r > 9999.f || r < -9999.f || ax > 9999.f) chsnprintf(buf, sizeof(buf), "Z " T_OPEN_Q);
   else if (r < 100.f && ax < 100.f) chsnprintf(buf, sizeof(buf), "Z %.1f %cj%.1f " S_OHM, r, sign, ax);
   else chsnprintf(buf, sizeof(buf), "Z %d %cj%d " S_OHM, (int)r, sign, (int)ax);
-  scr_text(buf, X0, AREA_Y + 104, SCR_TEXT, SCR_BG);
+  scr_text(buf, X0, AREA_Y + P_Z, SCR_TEXT, SCR_BG);
 
   float gm = abs(g);
   if (gm < 0.001f) chsnprintf(buf, sizeof(buf), "RL >60 dB");
   else chsnprintf(buf, sizeof(buf), "RL %.1f dB", -20.f * log10f(gm));
-  scr_text(buf, X0, AREA_Y + 124, SCR_TEXT, SCR_BG);
+  scr_text(buf, X0, AREA_Y + P_RL, SCR_TEXT, SCR_BG);
 
   const ham_band_t *b = &ham_bands[ch_band];
   fmt_mhz(buf, sizeof(buf), b->start);
   fmt_mhz(f, sizeof(f), b->stop);
   char line[40];
   chsnprintf(line, sizeof(line), "%s  %s-%s", b->name, buf, f);
-  scr_text(line, X0, AREA_Y + 150, SCR_ACCENT, SCR_BG);
+  scr_text(line, X0, AREA_Y + P_BAND, SCR_ACCENT, SCR_BG);
 }
 
 // ---- SWR and R + jX: one column at a time -------------------------------------
@@ -360,7 +387,13 @@ static void draw_smith(void) {
 static void draw_scale(void) {
   char buf[24];
   int y = AREA_Y + AREA_H + 3;
+#if !SCR_SMALL
   ili9341_fill(AREA_X - 24, AREA_Y, 22, AREA_H, SCR_BG);
+#else
+  // only where the labels go: the left panel reaches this far on other rows
+  ili9341_fill(AREA_X - 20, AREA_Y + swr_y(2.f) - FONT_GET_HEIGHT / 2, 19, FONT_STR_HEIGHT, SCR_BG);
+  ili9341_fill(AREA_X - 20, AREA_Y + rx_y(0) - FONT_GET_HEIGHT / 2, 19, FONT_STR_HEIGHT, SCR_BG);
+#endif
   ili9341_fill(AREA_X, y, AREA_W, FONT_STR_HEIGHT, SCR_BG);
   if (ch_type == CH_SMITH) {
     scr_text(T_CIRCLE_21_GREEN, AREA_X, y, C_LINE21, SCR_BG);
@@ -373,7 +406,7 @@ static void draw_scale(void) {
   scr_text(buf, AREA_X + AREA_W - scr_text_width(buf, 1), y, SCR_DIM, SCR_BG);
   if (ch_type == CH_SWR) {
     scr_text("MHz", AREA_X + (AREA_W - scr_text_width("MHz", 1)) / 2, y, SCR_DIM, SCR_BG);
-    scr_text("2:1", AREA_X - 24, AREA_Y + swr_y(2.f) - FONT_GET_HEIGHT / 2, C_LINE21, SCR_BG);
+    scr_text("2:1", AREA_X - (SCR_SMALL ? scr_text_width("2:1", 1) + 3 : 24), AREA_Y + swr_y(2.f) - FONT_GET_HEIGHT / 2, C_LINE21, SCR_BG);
   } else {
     chsnprintf(buf, sizeof(buf), "R  X  %d " S_OHM, (int)rx_scale);
     int x = AREA_X + (AREA_W - scr_text_width(buf, 1)) / 2;
@@ -399,8 +432,8 @@ static void draw_bar(void) {
 static void draw_frame(void) {
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
   draw_bar();
-  scr_text(T_JOG_MARKER, X0, AREA_Y + 210, SCR_DIM, SCR_BG);
-  scr_text(T_PRESS_NEXT_CHART, X0, AREA_Y + 226, SCR_DIM, SCR_BG);
+  int y = scr_text_wrap(T_JOG_MARKER, X0, AREA_Y + P_HELP, AREA_X - X0 - 4, SCR_DIM, SCR_BG);
+  scr_text_wrap(T_PRESS_NEXT_CHART, X0, SCR_SMALL ? y : AREA_Y + 226, AREA_X - X0 - 4, SCR_DIM, SCR_BG);
   scr_key(0, S_LARROW " " T_KEY_BAND, false);
   scr_key(1, T_KEY_BAND " " S_RARROW, false);
   scr_key(2, T_KEY_CHART, true);

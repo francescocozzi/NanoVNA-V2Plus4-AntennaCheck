@@ -29,11 +29,17 @@
 using UIHW::UIEvent;
 
 #define X0       8
+#if !SCR_SMALL
 #define ENTRY_Y  34
 #define HINT_Y   78
 #define GRID_Y   96
-#define CELL_W   120
-#define CELL_H   47
+#else
+#define ENTRY_Y  26
+#define HINT_Y   52
+#define GRID_Y   64
+#endif
+#define CELL_W   (LCD_WIDTH / 4)
+#define CELL_H   ((SCR_KEY_Y - GRID_Y) / 4)
 #define MAXLEN   10
 
 static const char *const cells[4][4] = {

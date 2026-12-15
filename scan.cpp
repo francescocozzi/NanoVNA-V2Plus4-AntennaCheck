@@ -40,10 +40,19 @@ static const scan_group_t groups[] = {
 
 // ---- layout --------------------------------------------------------------
 #define ROW_Y0    (SCR_BAR_H + 4)
+#if !SCR_SMALL
 #define ROW_H     25
 #define NAME_X    16
 #define RATE_X    120
 #define VALUE_X   220
+#define GROUP_X   200
+#else
+#define ROW_H     18
+#define NAME_X    12
+#define RATE_X    72
+#define VALUE_X   136
+#define GROUP_X   120
+#endif
 
 // ---- state ---------------------------------------------------------------
 enum { R_NONE, R_DONE, R_SCANNING };
@@ -92,8 +101,9 @@ static void draw_row(int r) {
   float s = res->best;
   uint16_t c = swr_color(s);
   int squares = s <= 1.2f ? 5 : s <= 1.5f ? 4 : s <= 2.0f ? 3 : s <= 3.0f ? 2 : 1;
+  const int sq = SCR_RATE_SQ, sy = y + (ROW_H - sq) / 2;
   for (int i = 0; i < 5; i++)
-    ili9341_fill(RATE_X + i * 16, ty, 12, 12, i < squares ? c : SCR_KEY);
+    ili9341_fill(RATE_X + i * (sq + sq / 3), sy, sq, sq, i < squares ? c : SCR_KEY);
   fmt_swr(a, sizeof(a), s);
   fmt_mhz(f, sizeof(f), (int64_t)res->freq_khz * 1000);
   const char *edge = (res->flags & F_EDGE_LOW) ? " " S_LARROW " " T_EDGE :
@@ -111,7 +121,7 @@ static void draw_bar(void) {
     chsnprintf(buf, sizeof(buf), "%s  %d/%d", groups[sc_group].name, sc_current + 1, rows());
   else
     chsnprintf(buf, sizeof(buf), "%s", groups[sc_group].name);
-  scr_text(buf, 200, 7, SCR_TEXT, SCR_BAR);
+  scr_text(buf, GROUP_X, SCR_BAR_TY, SCR_TEXT, SCR_BAR);
   scr_cal_label(LCD_WIDTH - 8);
 }
 
