@@ -176,6 +176,12 @@ static int swr_y(float s) {
   return AREA_H - 1 - (int)((s - 1.f) * (AREA_H - 1) / (SWR_MAX - 1.f));
 }
 
+// Top of the label of grid line v (2..5); the top one stays inside the chart.
+static int swr_label_y(int v) {
+  int y = swr_y((float)v) - FONT_GET_HEIGHT / 2;
+  return y < 1 ? 1 : y;
+}
+
 static float rx_scale = 200;
 
 static int rx_y(float v) {
@@ -391,12 +397,17 @@ static void draw_scale(void) {
   ili9341_fill(AREA_X - 24, AREA_Y, 22, AREA_H, SCR_BG);
 #else
   // only where the labels go: the left panel reaches this far on other rows
-  ili9341_fill(AREA_X - 20, AREA_Y + swr_y(2.f) - FONT_GET_HEIGHT / 2, 19, FONT_STR_HEIGHT, SCR_BG);
+  for (int v = 2; v <= 5; v++)
+    ili9341_fill(AREA_X - 20, AREA_Y + swr_label_y(v), 19, FONT_STR_HEIGHT, SCR_BG);
   ili9341_fill(AREA_X - 20, AREA_Y + rx_y(0) - FONT_GET_HEIGHT / 2, 19, FONT_STR_HEIGHT, SCR_BG);
 #endif
   ili9341_fill(AREA_X, y, AREA_W, FONT_STR_HEIGHT, SCR_BG);
   if (ch_type == CH_SMITH) {
-    scr_text(T_CIRCLE_21_GREEN, AREA_X, y, C_LINE21, SCR_BG);
+    // names of the two ends of the axis, and the 2:1 circle
+    const int ty = AREA_Y + SM_CY - FONT_GET_HEIGHT - 2;
+    scr_text(T_SM_SHORT, AREA_X + SM_CX - SM_R + 3, ty, SCR_DIM, SCR_BG);
+    scr_text(T_OPEN_LC, AREA_X + SM_CX + SM_R - 3 - scr_text_width(T_OPEN_LC, 1), ty, SCR_DIM, SCR_BG);
+    scr_text("2:1", AREA_X + SM_CX + SM_R / 3 + 3, ty, C_LINE21, SCR_BG);
     return;
   }
   int n = points();
@@ -406,7 +417,12 @@ static void draw_scale(void) {
   scr_text(buf, AREA_X + AREA_W - scr_text_width(buf, 1), y, SCR_DIM, SCR_BG);
   if (ch_type == CH_SWR) {
     scr_text("MHz", AREA_X + (AREA_W - scr_text_width("MHz", 1)) / 2, y, SCR_DIM, SCR_BG);
-    scr_text("2:1", AREA_X - (SCR_SMALL ? scr_text_width("2:1", 1) + 3 : 24), AREA_Y + swr_y(2.f) - FONT_GET_HEIGHT / 2, C_LINE21, SCR_BG);
+    // SWR values of the grid lines, right-aligned to the chart
+    static const char *const lab[] = { "2:1", "3", "4", "5" };
+    for (int v = 2; v <= 5; v++) {
+      const char *t = lab[v - 2];
+      scr_text(t, AREA_X - 3 - scr_text_width(t, 1), AREA_Y + swr_label_y(v), v == 2 ? C_LINE21 : SCR_DIM, SCR_BG);
+    }
   } else {
     chsnprintf(buf, sizeof(buf), "R  X  %d " S_OHM, (int)rx_scale);
     int x = AREA_X + (AREA_W - scr_text_width(buf, 1)) / 2;

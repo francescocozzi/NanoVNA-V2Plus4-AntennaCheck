@@ -83,7 +83,8 @@ programs such as NanoVNA-QT still work.
   moves the target frequency, a tap on the chart puts the target there,
   MENU or a jog press goes back to the classic screen.
 - **Multi-band Scan**: main menu &rarr; Multi-band Scan. It scans every band of
-  the group on its own; GROUP switches HF / VHF/UHF, SCAN starts again, OPEN
+  the group on its own; GROUP switches HF / VHF/UHF / OTHER (CB, marine VHF,
+  PMR or GMRS), SCAN starts again, OPEN
   (or a second tap on a row) opens that band in Antenna Check.
 - **Charts**: main menu &rarr; Charts. SWR, Smith and R + jX over the band
   plus half its width on each side. The jog or a tap moves the marker, CHART
@@ -100,7 +101,7 @@ programs such as NanoVNA-QT still work.
 - **Number pad**: tap the frequency in Tune Mode, the TARGET row in Antenna
   Check or the length row in Coax Test. OK (or a jog press) takes the value if
   it is within the limits shown; CANCEL (or a long press) keeps the old one.
-- **Remembered at power-off**: the band, the chart, the scan group, the coax
+- **Remembered at power-off**: the IARU region, the band, the chart, the scan group, the coax
   type and Custom VF, the Coax Test length, Tune Mode's frequency and step.
   They are written to flash when you get back to the main menu, and only if
   something changed.
@@ -112,24 +113,25 @@ programs such as NanoVNA-QT still work.
   Calibrate HF + 6 m or all ham bands and save to slot 0: Antenna Check then
   reuses that calibration on every band. CAL RANGE means the band is outside
   the saved calibration.
-- **Settings**: touch calibration, screen upside down, messages, about, and
-  Firmware update (press twice) to enter the bootloader for flashing.
+- **Settings**: touch calibration, screen upside down, IARU region (band
+  edges and presets of region 1, 2 or 3), messages, about, and Firmware update
+  (press twice) to enter the bootloader for flashing.
 
 ## Status
 - [x] Working base on the Plus4 with the current bootloader (official firmware 20251215)
 - [x] 18-bit display of recent panels
-- [x] Ham band presets (IARU Region 1 band edges)
+- [x] Band presets for IARU Region 1, 2 or 3 (Settings), plus CB, marine VHF, PMR (R1) and GMRS (R2)
 - [x] Antenna Check screen (SWR at target, dip, R+jX, 2:1 bandwidth, SWR at band edges, SWR chart)
 - [x] Lengthen/shorten hint (approximate percentage: assumes resonance ~ 1/length)
 - [x] Guided calibration wizard (OPEN, SHORT, LOAD, optional THRU, save to a slot)
 - [x] USB screenshot on the 18-bit panel
 - [x] Main menu in the style of NanoVNA-DipStick, classic screens removed
 - [x] Tune Mode (one frequency live: SWR, R+jX, |Z|, phase, return loss, Q, series L or C, SWR meter)
-- [x] Multi-band Scan (best SWR and where in every band of a group, HF or VHF/UHF)
+- [x] Multi-band Scan (best SWR and where in every band of a group: HF, VHF/UHF or other services)
 - [x] SWR, Smith and R+jX charts with a marker
 - [x] Cable Check (length, far end, loss per band) and Coax Test (Z0, velocity factor)
 - [x] Number pad: Tune Mode frequency, Antenna Check target, Coax Test length
-- [x] Settings kept across power-off: band, chart, scan group, coax type and Custom VF, Coax Test length, Tune Mode frequency and step
+- [x] Settings kept across power-off: IARU region, band, chart, scan group, coax type and Custom VF, Coax Test length, Tune Mode frequency and step
 - [x] Interface languages: English and Italian, one binary per language
 
 ## Web flasher

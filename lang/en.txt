@@ -75,6 +75,8 @@ T_TOUCH_CALIBRATION = Touch calibration
 # Settings entry (large) [max 150 px]
 T_SCREEN = Screen
 # Settings entry (large) [max 150 px]
+T_IARU_REGION = IARU region
+# Settings entry (large) [max 150 px]
 T_MESSAGES = Messages
 # Settings entry (large) [max 150 px]
 T_ABOUT = About
@@ -84,6 +86,12 @@ T_FIRMWARE_UPDATE = Firmware update
 T_UPSIDE_DOWN = upside down
 # Settings, right of Screen
 T_NORMAL = normal
+# Settings, right of IARU region [max 200 px]
+T_REGION_1 = 1 Europe, Africa
+# Settings, right of IARU region [max 200 px]
+T_REGION_2 = 2 Americas
+# Settings, right of IARU region [max 200 px]
+T_REGION_3 = 3 Asia, Pacific
 # Settings, right of Messages
 T_LOG = log
 # Settings, right of Firmware update
@@ -224,6 +232,8 @@ T_SCAN_TITLE = MULTI-BAND SCAN
 T_SCANNING = scanning...
 # after an arrow: minimum on the band edge
 T_EDGE = edge
+# Multi-band Scan group of non-ham presets (CB, marine...) [max 70 px]
+T_GROUP_OTHER = OTHER
 # soft key
 T_KEY_GROUP = GROUP
 # soft key
@@ -233,8 +243,8 @@ T_SMITH_CHART_TITLE = SMITH CHART
 T_RX_CHART_TITLE = R + jX CHART
 # [max 180 px]
 T_MARKER = MARKER
-# [max 270 px]
-T_CIRCLE_21_GREEN = 2:1 circle in green
+# Smith chart, left end of the axis [max 40 px]
+T_SM_SHORT = short
 # [max 180 px]
 T_JOG_MARKER = Jog: marker
 # [max 180 px]

@@ -469,16 +469,20 @@ static const list_t main_menu = {
 };
 
 // ---- settings --------------------------------------------------------------------
-enum { S_TOUCH, S_SCREEN, S_MESSAGES, S_ABOUT, S_DFU, S_COUNT };
+enum { S_TOUCH, S_SCREEN, S_REGION, S_MESSAGES, S_ABOUT, S_DFU, S_COUNT };
 static const char *const settings_labels[S_COUNT] = {
-  T_TOUCH_CALIBRATION, T_SCREEN, T_MESSAGES, T_ABOUT, T_FIRMWARE_UPDATE,
+  T_TOUCH_CALIBRATION, T_SCREEN, T_IARU_REGION, T_MESSAGES, T_ABOUT, T_FIRMWARE_UPDATE,
 };
+static const char *const region_names[3] = { T_REGION_1, T_REGION_2, T_REGION_3 };
 static bool dfu_armed;
 
 static void settings_value(int i, char *buf, int len) {
   switch (i) {
   case S_SCREEN:
     chsnprintf(buf, len, "%s", (config.ui_options & UI_OPTIONS_FLIP) ? T_UPSIDE_DOWN : T_NORMAL);
+    break;
+  case S_REGION:
+    chsnprintf(buf, len, "%s", region_names[band_region() - 1]);
     break;
   case S_MESSAGES:
     chsnprintf(buf, len, T_LOG);
@@ -501,6 +505,11 @@ static void settings_open(int i) {
     ili9341_set_flip(config.ui_options & UI_OPTIONS_FLIP, config.ui_options & UI_OPTIONS_FLIP);
     UIActions::config_save();
     break;
+  case S_REGION:
+    // stored with the other settings when back at the main menu
+    band_set_region(band_region() % 3 + 1);
+    list_row(i);
+    return;
   case S_MESSAGES:
     show_dmesg();
     break;
@@ -525,6 +534,7 @@ int app_page(void) { return page; }
 
 void app_open(int p)
 {
+  if (page == PAGE_SETTINGS && p == PAGE_MENU) settings_store();   // the region
   page = p;
   dfu_armed = false;
   switch (p) {
@@ -544,11 +554,20 @@ void app_open(int p)
 // Packed into config fields the classic UI used to have (see common.hpp) and
 // written to flash only when back at the main menu, and only if changed, to
 // spare the flash.
+// app_spare[0] holds the IARU region, tagged: older builds left it unused
+// (or holding an old menu colour), and then region 1 applies.
+#define REGION_TAG 0x5200
 static void settings_load(void)
 {
+  // the region first: the band index below is into its band list
+  uint16_t r = config.app_spare[0];
+  bool tagged = (r & 0xff00) == REGION_TAG;
+  band_set_region(tagged ? r & 0xff : 1);
   const uint16_t *s = config.app_settings;
   if (s[0] != APP_SETTINGS_MAGIC) return;      // never saved: defaults
   int band = s[1] & 0xff;
+  // saved before the regions: 2m and 70cm were 11 and 12, 4m now comes first
+  if (!tagged && band >= 11) band++;
   if (band < ham_bands_count) antenna_select(band);
   chart_set_type(s[1] >> 8);
   cable_set_coax(s[2] & 0xff);
@@ -566,14 +585,17 @@ static void settings_store(void)
     (uint16_t)(cable_coax() | scan_group() << 8),
     (uint16_t)cable_custom_vf(),
   };
+  uint16_t reg = (uint16_t)(REGION_TAG | band_region());
   uint16_t len = (uint16_t)coax_length_cm();
   uint16_t step = (uint16_t)tune_step();
   uint32_t freq = (uint32_t)(tune_frequency() / 100);
-  bool same = len == config.app_len_cm && step == config.app_tune_step &&
+  bool same = reg == config.app_spare[0] &&
+              len == config.app_len_cm && step == config.app_tune_step &&
               freq == config.app_tune_freq;
   for (int i = 0; i < 4; i++) same = same && s[i] == config.app_settings[i];
   if (same) return;
   for (int i = 0; i < 4; i++) config.app_settings[i] = s[i];
+  config.app_spare[0] = reg;
   config.app_len_cm = len;
   config.app_tune_step = step;
   config.app_tune_freq = freq;

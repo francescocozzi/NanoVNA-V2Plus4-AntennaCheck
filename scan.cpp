@@ -31,12 +31,9 @@
 using UIHW::UIEvent;
 
 // ---- groups of bands (indexes into ham_bands[]) ----------------------------
-typedef struct { const char *name; uint8_t first, count; } scan_group_t;
-static const scan_group_t groups[] = {
-  { "HF",      0, 10 },     // 160m .. 10m
-  { "VHF/UHF", 10, 3 },     // 6m, 2m, 70cm
-};
-#define GROUPS (int)(sizeof(groups) / sizeof(groups[0]))
+// The groups follow the band list (antenna.hpp), which depends on the region.
+static const char *const group_names[BG_COUNT] = { "HF", "VHF/UHF", T_GROUP_OTHER };
+#define GROUPS BG_COUNT
 
 // ---- layout --------------------------------------------------------------
 #define ROW_Y0    (SCR_BAR_H + 4)
@@ -73,12 +70,13 @@ static int8_t  sc_sel;
 static int8_t  sc_current = -1;   // row being measured, -1 when idle
 static uint8_t sc_skip;
 
-const char *scan_group_name(void) { return groups[sc_group].name; }
+const char *scan_group_name(void) { return group_names[sc_group]; }
 int  scan_group(void) { return sc_group; }
 void scan_set_group(int g) { if (g >= 0 && g < GROUPS) sc_group = g; }
 
-static const ham_band_t *band_of_row(int r) { return &ham_bands[groups[sc_group].first + r]; }
-static int rows(void) { return groups[sc_group].count; }
+static const ham_band_t *band_of_row(int r) { return &ham_bands[band_group_first(sc_group) + r]; }
+// at most 10 rows fit; no group of any region has more
+static int rows(void) { int n = band_group_count(sc_group); return n > 10 ? 10 : n; }
 
 // ---- drawing -------------------------------------------------------------
 static void draw_row(int r) {
@@ -118,9 +116,9 @@ static void draw_bar(void) {
   char buf[32];
   scr_bar(T_SCAN_TITLE);
   if (sc_current >= 0)
-    chsnprintf(buf, sizeof(buf), "%s  %d/%d", groups[sc_group].name, sc_current + 1, rows());
+    chsnprintf(buf, sizeof(buf), "%s  %d/%d", group_names[sc_group], sc_current + 1, rows());
   else
-    chsnprintf(buf, sizeof(buf), "%s", groups[sc_group].name);
+    chsnprintf(buf, sizeof(buf), "%s", group_names[sc_group]);
   scr_text(buf, GROUP_X, SCR_BAR_TY, SCR_TEXT, SCR_BAR);
   scr_cal_label(LCD_WIDTH - 8);
 }
@@ -198,7 +196,7 @@ static void select_row(int r) {
 }
 
 static void open_band(void) {
-  antenna_select(groups[sc_group].first + sc_sel);
+  antenna_select(band_group_first(sc_group) + sc_sel);
   ui_open_page_antenna();
 }
 

@@ -34,22 +34,77 @@
 
 using UIHW::UIEvent;
 
-const ham_band_t ham_bands[] = {
-  {   1810000,   2000000, "160m" },
-  {   3500000,   3800000, "80m"  },
-  {   5351500,   5366500, "60m"  },
-  {   7000000,   7200000, "40m"  },
-  {  10100000,  10150000, "30m"  },
-  {  14000000,  14350000, "20m"  },
-  {  18068000,  18168000, "17m"  },
-  {  21000000,  21450000, "15m"  },
-  {  24890000,  24990000, "12m"  },
-  {  28000000,  29700000, "10m"  },
-  {  50000000,  54000000, "6m"   },
-  { 144000000, 146000000, "2m"   },
-  { 430000000, 440000000, "70cm" },
+// Every preset with the regions it applies to. Ham band edges follow the
+// IARU band plans of each region; national rules may be narrower.
+#define R1 1
+#define R2 2
+#define R3 4
+#define RA (R1 | R2 | R3)
+typedef struct {
+  uint32_t start, stop;
+  const char *name;
+  uint8_t group, regions;
+} band_def_t;
+static const band_def_t band_defs[] = {
+  {   1810000,   2000000, "160m",   BG_HF,    R1 },
+  {   1800000,   2000000, "160m",   BG_HF,    R2 | R3 },
+  {   3500000,   3800000, "80m",    BG_HF,    R1 },
+  {   3500000,   4000000, "80m",    BG_HF,    R2 },
+  {   3500000,   3900000, "80m",    BG_HF,    R3 },
+  {   5351500,   5366500, "60m",    BG_HF,    R1 | R3 },
+  {   5330500,   5406500, "60m",    BG_HF,    R2 },
+  {   7000000,   7200000, "40m",    BG_HF,    R1 | R3 },
+  {   7000000,   7300000, "40m",    BG_HF,    R2 },
+  {  10100000,  10150000, "30m",    BG_HF,    RA },
+  {  14000000,  14350000, "20m",    BG_HF,    RA },
+  {  18068000,  18168000, "17m",    BG_HF,    RA },
+  {  21000000,  21450000, "15m",    BG_HF,    RA },
+  {  24890000,  24990000, "12m",    BG_HF,    RA },
+  {  28000000,  29700000, "10m",    BG_HF,    RA },
+  {  50000000,  52000000, "6m",     BG_VUHF,  R1 },
+  {  50000000,  54000000, "6m",     BG_VUHF,  R2 | R3 },
+  {  70000000,  70500000, "4m",     BG_VUHF,  R1 },
+  { 144000000, 146000000, "2m",     BG_VUHF,  R1 },
+  { 144000000, 148000000, "2m",     BG_VUHF,  R2 | R3 },
+  { 222000000, 225000000, "1.25m",  BG_VUHF,  R2 },
+  { 430000000, 440000000, "70cm",   BG_VUHF,  R1 | R3 },
+  { 420000000, 450000000, "70cm",   BG_VUHF,  R2 },
+  { 902000000, 928000000, "33cm",   BG_VUHF,  R2 },
+  {1240000000,1300000000, "23cm",   BG_VUHF,  RA },
+  {  26965000,  27405000, "CB",     BG_OTHER, RA },
+  { 156000000, 162025000, "MARINE", BG_OTHER, RA },
+  { 446000000, 446200000, "PMR",    BG_OTHER, R1 },
+  { 462550000, 467725000, "GMRS",   BG_OTHER, R2 },
 };
-const int ham_bands_count = sizeof(ham_bands) / sizeof(ham_bands[0]);
+
+ham_band_t ham_bands[HAM_BANDS_MAX];
+int ham_bands_count, ham_bands_ham;
+static int8_t region = 1;
+
+static void build_bands(void) {
+  int n = 0;
+  // group by group, keeping the order of band_defs inside each group
+  for (int g = 0; g < BG_COUNT; g++)
+    for (const band_def_t &d : band_defs)
+      if (d.group == g && (d.regions & (1 << (region - 1))) && n < HAM_BANDS_MAX)
+        ham_bands[n++] = { d.start, d.stop, d.name, d.group };
+  ham_bands_count = n;
+  ham_bands_ham = band_group_first(BG_OTHER);
+}
+
+int band_group_first(int g) {
+  int i = 0;
+  while (i < ham_bands_count && ham_bands[i].group < g) i++;
+  return i;
+}
+
+int band_group_count(int g) {
+  int n = 0;
+  for (int i = 0; i < ham_bands_count; i++) n += ham_bands[i].group == g;
+  return n;
+}
+
+int band_region(void) { return region; }
 
 // ---- colours (chart only; the rest is in screen.hpp) --------------------
 #define AC_SHADE     RGB565( 24,  20,   0)
@@ -170,6 +225,21 @@ static void draw_row(int i, const char *value, uint16_t fg) {
   scr_text(value, VALUE_X, y, fg, SCR_BG);
 }
 
+// The target row: its value in a box, to show that a tap types it.
+#define BOX_PAD  (SCR_SMALL ? 3 : 4)
+static void draw_target_row(const char *value) {
+  int y = ROW_Y0 + 4 * ROW_H;
+  int x0 = VALUE_X - BOX_PAD, y0 = y - BOX_PAD;
+  int h = FONT_GET_HEIGHT + 2 * BOX_PAD;
+  ili9341_fill(x0, y0, PANEL_W - x0, h, SCR_BG);
+  int w = scr_text_width(value, 1) + 2 * BOX_PAD;
+  ili9341_fill(x0, y0, w, 1, SCR_ACCENT);
+  ili9341_fill(x0, y0 + h - 1, w, 1, SCR_ACCENT);
+  ili9341_fill(x0, y0, 1, h, SCR_ACCENT);
+  ili9341_fill(x0 + w - 1, y0, 1, h, SCR_ACCENT);
+  scr_text(value, VALUE_X, y, SCR_ACCENT, SCR_BG);
+}
+
 // The chart is drawn one column at a time into the SPI buffer: no flicker
 // and no frame buffer in RAM.
 static void draw_chart(int best_i) {
@@ -248,7 +318,7 @@ static void draw_values(void) {
   // target row is known even without data
   fmt_mhz(a, sizeof(a), ac_target);
   chsnprintf(buf, sizeof(buf), "%s MHz", a);
-  draw_row(4, buf, SCR_ACCENT);
+  draw_target_row(buf);
 
   if (!ac_valid || n < 2) {
     scr_text(T_MEASURING, PANEL_X, BIG_Y + 20, SCR_DIM, SCR_BG);
@@ -285,8 +355,11 @@ static void draw_values(void) {
   int edge = n / 50 > 1 ? n / 50 : 1;
   bool dip_low = best_i <= edge, dip_high = best_i >= n - 1 - edge;
   bool dip_at_edge = dip_low || dip_high;
-  chsnprintf(buf, sizeof(buf), "%s @ %s", a, b2);
-  draw_row(0, buf, dip_at_edge ? SCR_WARN : swr_color(best));
+  if (dip_at_edge && !flat)
+    chsnprintf(buf, sizeof(buf), "%s %s %s", a, dip_low ? S_LARROW : S_RARROW, T_EDGE);
+  else
+    chsnprintf(buf, sizeof(buf), "%s @ %s", a, b2);
+  draw_row(0, buf, dip_at_edge && !flat ? SCR_WARN : swr_color(best));
 
   // impedance at the target
   float r, xr;
@@ -366,7 +439,8 @@ static void draw_values(void) {
   scr_text_scaled(hint, PANEL_X, HINT_Y, 2, hc, SCR_BG);
   if (detail[0]) scr_text_wrap(detail, PANEL_X, HINT_Y + 2 * FONT_GET_HEIGHT + 6, PANEL_W - PANEL_X, SCR_DIM, SCR_BG);
 
-  draw_chart(flat ? -1 : best_i);   // no dip line on a flat curve
+  // no dip line on a flat curve, nor on a minimum that is only a sweep edge
+  draw_chart(flat || dip_at_edge ? -1 : best_i);
 }
 
 // ---- band handling -------------------------------------------------------
@@ -390,10 +464,14 @@ static void select_band(int idx) {
 static int band_of_sweep(void) {
   int n = points();
   int64_t mid = (f_at(0) + f_at(n - 1)) / 2;
+  auto near = [&](int i) {
+    int64_t w = (int64_t)ham_bands[i].stop - ham_bands[i].start;
+    return mid >= ham_bands[i].start - w && mid <= ham_bands[i].stop + w;
+  };
+  // the current band first: CB sits inside the margin of 10m
+  if (ac_band < ham_bands_count && near(ac_band)) return ac_band;
   for (int i = 0; i < ham_bands_count; i++)
-    if (mid >= ham_bands[i].start - (int64_t)(ham_bands[i].stop - ham_bands[i].start) &&
-        mid <= ham_bands[i].stop  + (int64_t)(ham_bands[i].stop - ham_bands[i].start))
-      return i;
+    if (near(i)) return i;
   return ac_band;
 }
 
@@ -413,6 +491,18 @@ int antenna_band(void) { return ac_band; }
 void antenna_select(int band) {
   ac_band = band;
   ac_force = true;
+}
+
+void band_set_region(int r) {
+  if (r < 1 || r > 3) r = 1;
+  const char *name = ham_bands_count ? ham_bands[ac_band].name : "20m";
+  region = r;
+  build_bands();
+  int b = 0;
+  for (int i = 0; i < ham_bands_count; i++)
+    if (!strcmp(ham_bands[i].name, name)) { b = i; break; }
+  ac_band = b;
+  ac_target = 0;
 }
 
 void antenna_enter(void) {

@@ -181,7 +181,9 @@ static float   cc_loss;
 static int8_t  cc_loss_band = -1;
 static bool    cc_loss_nocal;
 static float   tbl_loss[16];
-static uint8_t tbl_state[16];          // 0 none, 1 done, 2 done without calibration
+static uint8_t tbl_state[16];
+// The table has the ham bands of the region, not the other services.
+static int tbl_count(void) { return ham_bands_ham < 16 ? ham_bands_ham : 16; }          // 0 none, 1 done, 2 done without calibration
 static int8_t  tbl_i = -1;
 
 static void start_sweep(int64_t lo, int64_t hi, uint8_t phase) {
@@ -246,7 +248,7 @@ static void cc_draw_rows(void) {
 }
 
 // ---- loss table ----------------------------------------------------------------
-#define TBL_ROWS   7
+#define TBL_ROWS   8              // 16 cells: the most ham bands of a region
 #define TBL_H      ((SCR_KEY_Y - SCR_BAR_H - 4) / TBL_ROWS)
 #define TBL_W      (LCD_WIDTH / 2)
 #if !SCR_SMALL
@@ -254,7 +256,7 @@ static void cc_draw_rows(void) {
 #define TBL_TY     4
 #define TBL_LINE2  15
 #else
-#define TBL_VAL_X  64
+#define TBL_VAL_X  68
 #define TBL_TY     3
 #define TBL_LINE2  11
 #endif
@@ -302,7 +304,7 @@ static void cc_draw_all(void) {
   scr_bar(cc_table_view ? T_CABLE_LOSS_TITLE : T_CABLE_CHECK_TITLE);
   scr_cal_label(LCD_WIDTH - 8);
   if (cc_table_view) {
-    for (int i = 0; i < ham_bands_count; i++) tbl_draw_cell(i);
+    for (int i = 0; i < tbl_count(); i++) tbl_draw_cell(i);
   } else {
     cc_draw_big();
     cc_draw_rows();
@@ -326,7 +328,7 @@ static void cc_measure_loss(void) {
 }
 
 static void tbl_measure(void) {
-  for (int i = 0; i < ham_bands_count; i++) tbl_state[i] = 0;
+  for (int i = 0; i < tbl_count(); i++) tbl_state[i] = 0;
   cc_draw_all();
   tbl_start_band(0);
 }
@@ -370,7 +372,7 @@ void cable_on_sweep(void) {
     tbl_loss[tbl_i] = sweep_loss();
     tbl_state[tbl_i] = ui_cal_state() == 1 ? 1 : 2;
     tbl_draw_cell(tbl_i);
-    if (tbl_i + 1 < ham_bands_count) tbl_start_band(tbl_i + 1);
+    if (tbl_i + 1 < tbl_count()) tbl_start_band(tbl_i + 1);
     else { cc_phase = CC_IDLE; tbl_i = -1; }
     break;
   }
@@ -379,7 +381,7 @@ void cable_on_sweep(void) {
 static void cc_next_coax(void) {
   cc_coax = (cc_coax + 1) % COAXES;
   if (cc_table_view) {
-    for (int i = 0; i < ham_bands_count; i++) if (tbl_state[i]) tbl_draw_cell(i);
+    for (int i = 0; i < tbl_count(); i++) if (tbl_state[i]) tbl_draw_cell(i);
   } else {
     cc_draw_big();
     cc_draw_rows();

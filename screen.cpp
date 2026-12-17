@@ -172,17 +172,24 @@ void fmt_swr(char *buf, int len, float s) {
   else            chsnprintf(buf, len, "%.2f", s);
 }
 
+// Five squares and a word, then the SWR range the word stands for, so that
+// "GOOD" also says what it means.
 void scr_rating(int x, int y, float st) {
   static const char *const rating[] = { "", T_RATING_BAD, T_RATING_POOR, T_RATING_FAIR, T_RATING_GOOD, T_RATING_EXCELLENT };
+  static const char *const range[] = { "", ">3", "<3", "<2", "<1.5", "<1.2" };
   int squares = st <= 1.2f ? 5 : st <= 1.5f ? 4 : st <= 2.0f ? 3 : st <= 3.0f ? 2 : 1;
   uint16_t c = swr_color(st);
   int w = 0;   // the widest word depends on the language
   for (int i = 1; i <= 5; i++) { int t = scr_text_width(rating[i], 1); if (t > w) w = t; }
   const int step = SCR_RATE_SQ + SCR_RATE_SQ / 3, tx = 5 * step + SCR_RATE_SQ / 2;
-  ili9341_fill(x, y, tx + w, SCR_RATE_SQ, SCR_BG);
+  const int gap = scr_text_width(" ", 1);
+  const int rw = scr_text_width("<1.5", 1);
+  ili9341_fill(x, y, tx + w + gap + rw, SCR_RATE_SQ, SCR_BG);
   for (int i = 0; i < 5; i++)
     ili9341_fill(x + i * step, y, SCR_RATE_SQ, SCR_RATE_SQ, i < squares ? c : SCR_KEY);
-  scr_text(rating[squares], x + tx, y + (SCR_RATE_SQ - FONT_GET_HEIGHT) / 2, c, SCR_BG);
+  int ty = y + (SCR_RATE_SQ - FONT_GET_HEIGHT) / 2;
+  scr_text(rating[squares], x + tx, ty, c, SCR_BG);
+  scr_text(range[squares], x + tx + scr_text_width(rating[squares], 1) + gap, ty, SCR_DIM, SCR_BG);
 }
 
 void scr_cal_label(int right) {

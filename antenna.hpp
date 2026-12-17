@@ -7,15 +7,28 @@
 #include <stdint.h>
 #include "uihw.hpp"
 
-// Ham band presets: band edges of the IARU Region 1 band plan, in Hz.
+// Band presets, in Hz. The list depends on the IARU region chosen in
+// Settings: ham bands first (HF, then VHF/UHF), then a few other services.
+enum { BG_HF, BG_VUHF, BG_OTHER, BG_COUNT };
 typedef struct {
   uint32_t start;
   uint32_t stop;
   const char *name;
+  uint8_t group;              // BG_*
 } ham_band_t;
 
-extern const ham_band_t ham_bands[];
-extern const int ham_bands_count;
+#define HAM_BANDS_MAX 20
+extern ham_band_t ham_bands[HAM_BANDS_MAX];
+extern int ham_bands_count;
+// Ham bands only (groups HF and VHF/UHF): the first ham_bands_ham entries.
+extern int ham_bands_ham;
+// First band of a group and how many it has.
+int  band_group_first(int g);
+int  band_group_count(int g);
+// IARU region 1..3; changing it rebuilds the list and keeps the band shown
+// in Antenna Check when the new region has one of the same name.
+int  band_region(void);
+void band_set_region(int r);
 
 // Entered from the menu: draws the screen and sets the sweep.
 void antenna_enter(void);
