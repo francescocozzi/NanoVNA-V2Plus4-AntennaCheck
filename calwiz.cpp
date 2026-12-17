@@ -143,7 +143,13 @@ static void range_text(char *buf, int len) {
 static void draw_ports(int step) {
   const int body_y = ART_Y + ART_TOP, body_w = ART_W, body_h = ART_H;
   const int pw = PORT_W, ph = PORT_H;
+  // Seen from the front, the Plus4 has CH0 (port 1) on the left; the V2_2
+  // (S-A-A-2) has it on the right.
+#if BOARD_REVISION <= 2
+  const int p2 = ART_X + PORT_IN, p1 = ART_X + body_w - PORT_IN - pw;
+#else
   const int p1 = ART_X + PORT_IN, p2 = ART_X + body_w - PORT_IN - pw;
+#endif
   const int lh = SCR_LINE_H;
   ili9341_fill(ART_X - 4, ART_Y, LCD_WIDTH - ART_X + 4, body_y + body_h + 4 - ART_Y, SCR_BG);
   // body outline
@@ -165,7 +171,8 @@ static void draw_ports(int step) {
     int cy = ART_Y + 6;
     ili9341_fill(c1x - 2, cy, 4, body_y - ph - cy, SCR_ACCENT);
     ili9341_fill(c2x - 2, cy, 4, body_y - ph - cy, SCR_ACCENT);
-    ili9341_fill(c1x - 2, cy, c2x - c1x + 4, 4, SCR_ACCENT);
+    int cl = c1x < c2x ? c1x : c2x;
+    ili9341_fill(cl - 2, cy, (c1x > c2x ? c1x - c2x : c2x - c1x) + 4, 4, SCR_ACCENT);
   } else {
     // arrow pointing down at port 1
     const int ah = SCR_SMALL ? 9 : 14;    // arrow head
@@ -174,7 +181,9 @@ static void draw_ports(int step) {
     for (int r = 0; r < ah; r++)
       ili9341_fill(c1x - (ah - 1 - r), head + r, 2 * (ah - 1 - r) + 1, 1, SCR_ACCENT);
     const char *s = cw_names[step];
-    scr_text(s, c1x + 12, top + 4, SCR_ACCENT, SCR_BG);
+    // standard name beside the arrow, on the side towards the body centre
+    int tx = (c1x < ART_X + body_w / 2) ? c1x + 12 : c1x - 12 - scr_text_width(s, 1);
+    scr_text(s, tx, top + 4, SCR_ACCENT, SCR_BG);
   }
 }
 
