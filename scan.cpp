@@ -32,7 +32,7 @@ using UIHW::UIEvent;
 
 // ---- groups of bands (indexes into ham_bands[]) ----------------------------
 // The groups follow the band list (antenna.hpp), which depends on the region.
-static const char *const group_names[BG_COUNT] = { "HF", "VHF/UHF", T_GROUP_OTHER };
+static const char *const group_names[BG_COUNT] = { "HF", "VHF/UHF", T_GROUP_OTHER, "LoRa/ADS-B" };
 #define GROUPS BG_COUNT
 
 // ---- layout --------------------------------------------------------------
@@ -87,7 +87,10 @@ static void draw_row(int r) {
   ili9341_fill(0, y, LCD_WIDTH, ROW_H - 1, bg);
   ili9341_fill(0, y + ROW_H - 1, LCD_WIDTH, 1, SCR_BAR);
   if (sel) ili9341_fill(0, y, 5, ROW_H - 1, SCR_ACCENT);
-  scr_text_scaled(band_of_row(r)->name, NAME_X, y + (ROW_H - 2 * FONT_GET_HEIGHT) / 2, 2,
+  // long names (LoRa868, GMRS/FRS) at the normal size
+  const char *name = band_of_row(r)->name;
+  int ns = scr_text_width(name, 2) <= RATE_X - NAME_X - 6 ? 2 : 1;
+  scr_text_scaled(name, NAME_X, y + (ROW_H - ns * FONT_GET_HEIGHT) / 2, ns,
                   sel ? SCR_ACCENT : SCR_TEXT, bg);
   int ty = y + (ROW_H - FONT_GET_HEIGHT) / 2;
   char buf[40], a[12], f[12];

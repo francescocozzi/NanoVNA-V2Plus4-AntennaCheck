@@ -83,8 +83,9 @@ programs such as NanoVNA-QT still work.
   moves the target frequency, a tap on the chart puts the target there,
   MENU or a jog press goes back to the classic screen.
 - **Multi-band Scan**: main menu &rarr; Multi-band Scan. It scans every band of
-  the group on its own; GROUP switches HF / VHF/UHF / OTHER (CB, marine VHF,
-  PMR or GMRS), SCAN starts again, OPEN
+  the group on its own; GROUP switches HF / VHF/UHF / OTHER (CB, airband,
+  MURS, marine VHF, PMR, GMRS/FRS) / LoRa/ADS-B (433, 868, 915, 978, 1090 MHz),
+  SCAN starts again, OPEN
   (or a second tap on a row) opens that band in Antenna Check.
 - **Charts**: main menu &rarr; Charts. SWR, Smith and R + jX over the band
   plus half its width on each side. The jog or a tap moves the marker, CHART
@@ -120,7 +121,7 @@ programs such as NanoVNA-QT still work.
 ## Status
 - [x] Working base on the Plus4 with the current bootloader (official firmware 20251215)
 - [x] 18-bit display of recent panels
-- [x] Band presets for IARU Region 1, 2 or 3 (Settings), plus CB, marine VHF, PMR (R1) and GMRS (R2)
+- [x] Band presets for IARU Region 1, 2 or 3 (Settings), plus CB, airband, MURS, marine VHF, PMR, GMRS/FRS, LoRa 433/868/915 and ADS-B 978/1090 (the service list follows NanoVNA-DipStick)
 - [x] Antenna Check screen (SWR at target, dip, R+jX, 2:1 bandwidth, SWR at band edges, SWR chart)
 - [x] Lengthen/shorten hint (approximate percentage: assumes resonance ~ 1/length)
 - [x] Guided calibration wizard (OPEN, SHORT, LOAD, optional THRU, save to a slot)

@@ -8,8 +8,9 @@
 #include "uihw.hpp"
 
 // Band presets, in Hz. The list depends on the IARU region chosen in
-// Settings: ham bands first (HF, then VHF/UHF), then a few other services.
-enum { BG_HF, BG_VUHF, BG_OTHER, BG_COUNT };
+// Settings: ham bands first (HF, then VHF/UHF), then other services and
+// LoRa / ADS-B, which are the same in every region.
+enum { BG_HF, BG_VUHF, BG_OTHER, BG_LORA, BG_COUNT };
 typedef struct {
   uint32_t start;
   uint32_t stop;
@@ -17,7 +18,7 @@ typedef struct {
   uint8_t group;              // BG_*
 } ham_band_t;
 
-#define HAM_BANDS_MAX 20
+#define HAM_BANDS_MAX 28
 extern ham_band_t ham_bands[HAM_BANDS_MAX];
 extern int ham_bands_count;
 // Ham bands only (groups HF and VHF/UHF): the first ham_bands_ham entries.

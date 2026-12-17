@@ -166,7 +166,14 @@ static void draw_panel(void) {
   fmt_mhz(f, sizeof(f), b->stop);
   char line[40];
   chsnprintf(line, sizeof(line), "%s  %s-%s", b->name, buf, f);
-  scr_text(line, X0, AREA_Y + P_BAND, SCR_ACCENT, SCR_BG);
+  if (scr_text_width(line, 1) <= w - X0) {
+    scr_text(line, X0, AREA_Y + P_BAND, SCR_ACCENT, SCR_BG);
+  } else {
+    // a long name or GHz edges: name, then the edges on the next line
+    scr_text(b->name, X0, AREA_Y + P_BAND, SCR_ACCENT, SCR_BG);
+    chsnprintf(line, sizeof(line), "%s-%s", buf, f);
+    scr_text(line, X0, AREA_Y + P_BAND + FONT_STR_HEIGHT + 2, SCR_ACCENT, SCR_BG);
+  }
 }
 
 // ---- SWR and R + jX: one column at a time -------------------------------------
@@ -407,7 +414,8 @@ static void draw_scale(void) {
     const int ty = AREA_Y + SM_CY - FONT_GET_HEIGHT - 2;
     scr_text(T_SM_SHORT, AREA_X + SM_CX - SM_R + 3, ty, SCR_DIM, SCR_BG);
     scr_text(T_OPEN_LC, AREA_X + SM_CX + SM_R - 3 - scr_text_width(T_OPEN_LC, 1), ty, SCR_DIM, SCR_BG);
-    scr_text("2:1", AREA_X + SM_CX + SM_R / 3 + 3, ty, C_LINE21, SCR_BG);
+    // below the axis, so that it does not run into "open"
+    scr_text("2:1", AREA_X + SM_CX + SM_R / 3 + 3, AREA_Y + SM_CY + 3, C_LINE21, SCR_BG);
     return;
   }
   int n = points();

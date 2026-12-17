@@ -71,10 +71,19 @@ static const band_def_t band_defs[] = {
   { 420000000, 450000000, "70cm",   BG_VUHF,  R2 },
   { 902000000, 928000000, "33cm",   BG_VUHF,  R2 },
   {1240000000,1300000000, "23cm",   BG_VUHF,  RA },
-  {  26965000,  27405000, "CB",     BG_OTHER, RA },
-  { 156000000, 162025000, "MARINE", BG_OTHER, RA },
-  { 446000000, 446200000, "PMR",    BG_OTHER, R1 },
-  { 462550000, 467725000, "GMRS",   BG_OTHER, R2 },
+  // other services, in every region (a European may check a US antenna)
+  {  26965000,  27405000, "CB",       BG_OTHER, RA },
+  { 118000000, 137000000, "Airband",  BG_OTHER, RA },
+  { 151820000, 154600000, "MURS",     BG_OTHER, RA },
+  { 156000000, 162025000, T_BAND_MARINE, BG_OTHER, RA },
+  { 446000000, 446200000, "PMR",      BG_OTHER, RA },
+  { 462550000, 467725000, "GMRS/FRS", BG_OTHER, RA },
+  // LoRa (Meshtastic, sensors) and ADS-B receivers
+  { 433050000, 434790000, "LoRa433",  BG_LORA,  RA },
+  { 863000000, 870000000, "LoRa868",  BG_LORA,  RA },
+  { 902000000, 928000000, "LoRa915",  BG_LORA,  RA },
+  { 968000000, 988000000, "ADSB978",  BG_LORA,  RA },
+  {1080000000,1100000000, "ADSB1090", BG_LORA,  RA },
 };
 
 ham_band_t ham_bands[HAM_BANDS_MAX];

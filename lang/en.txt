@@ -234,6 +234,8 @@ T_SCANNING = scanning...
 T_EDGE = edge
 # Multi-band Scan group of non-ham presets (CB, marine...) [max 70 px]
 T_GROUP_OTHER = OTHER
+# band name of marine VHF, large in Multi-band Scan: at most 6 letters [max 50 px]
+T_BAND_MARINE = MARINE
 # soft key
 T_KEY_GROUP = GROUP
 # soft key
