@@ -1,10 +1,14 @@
 # NanoVNA V2 Plus4 — Antenna Check firmware (IZ7KHR)
 
 Alternative firmware for the **NanoVNA V2 Plus4** (NanoRFE/HCXQS, S-A-A-2),
-and, as a test build, for the **S-A-A-2 / NanoVNA V2_2** with the 2.8" screen,
+and for the **S-A-A-2 / NanoVNA V2_2** with the 2.8" screen,
 based on the open source NanoVNA V2 firmware (edy555 et al., OwOComm) and meant
 for field work on amateur radio antennas: SWR dip, 2:1 bandwidth, band presets,
 lengthen/shorten hint.
+
+**[User guide (wiki)](https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck/wiki)** ·
+**[Web flasher](https://francescocozzi.github.io/NanoVNA-V2Plus4-AntennaCheck/)** ·
+**[Releases](https://github.com/francescocozzi/NanoVNA-V2Plus4-AntennaCheck/releases)**
 
 > ⚠️ Experimental project, not affiliated with NanoRFE/HCXQS. Use at your own risk.
 > The instrument's bootloader and system layer are never touched:
@@ -81,7 +85,7 @@ programs such as NanoVNA-QT still work.
 
 - **Antenna Check**: main menu &rarr; Antenna Check. `BAND` keys change band, the jog
   moves the target frequency, a tap on the chart puts the target there,
-  MENU or a jog press goes back to the classic screen.
+  MENU or a jog press goes back to the main menu.
 - **Multi-band Scan**: main menu &rarr; Multi-band Scan. It scans every band of
   the group on its own; GROUP switches HF / VHF/UHF / OTHER (CB, airband,
   MURS, marine VHF, PMR, GMRS/FRS) / LoRa/ADS-B (433, 868, 915, 978, 1090 MHz),
