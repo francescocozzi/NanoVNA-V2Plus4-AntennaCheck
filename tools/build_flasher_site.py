@@ -51,7 +51,7 @@ def main():
 
     items = []
 
-    def add(path, name, tag, prerelease, date, notes=""):
+    def add(path, name, tag, prerelease, published, notes=""):
         data = open(path, "rb").read()
         board = board_of(data)
         if not board:
@@ -61,7 +61,8 @@ def main():
         os.makedirs(os.path.join(fwdir, tag), exist_ok=True)
         shutil.copy(path, os.path.join(fwdir, rel))
         items.append({
-            "tag": tag, "prerelease": prerelease, "date": date, "board": board,
+            "tag": tag, "prerelease": prerelease, "date": published[:10],
+            "published": published, "board": board,
             "lang": lang_of(name), "file": rel, "size": len(data),
             "sha256": hashlib.sha256(data).hexdigest(), "notes": notes,
         })
@@ -82,11 +83,12 @@ def main():
                 gh("release", "download", tag, "--pattern", "*.bin", "--dir", d)
                 for name in sorted(os.listdir(d)):
                     add(os.path.join(d, name), name, tag, r["isPrerelease"],
-                        r["publishedAt"][:10],
+                        r["publishedAt"],
                         "Test build, not yet tried on hardware." if r["isPrerelease"] else "")
 
-    # newest release first, then language
-    items.sort(key=lambda x: (x["date"], x["tag"]), reverse=True)
+    # newest release first (to the second: a beta and its release can share
+    # a day), languages in file order
+    items.sort(key=lambda x: x["published"], reverse=True)
     with open(os.path.join(fwdir, "manifest.json"), "w") as f:
         json.dump(items, f, indent=1)
     print(f"{len(items)} firmware files in {out}")

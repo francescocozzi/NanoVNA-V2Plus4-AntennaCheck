@@ -143,6 +143,8 @@ const T = {
     fromlist: "Published release",
     fromfile: "A .bin file on this computer",
     noreleases: "No published firmware for this model yet: choose a .bin file.",
+    recommended: "recommended",
+    testbuild: "test build",
     s3: "Put the instrument in update mode",
     dfu1: "With this firmware: Settings → Firmware update, pressed twice. With another firmware: CONFIG → DFU or BOOTLOAD.",
     dfu2: "Or switch it off, hold the jog to the LEFT and switch it on.",
@@ -184,6 +186,8 @@ const T = {
     fromlist: "Versione pubblicata",
     fromfile: "Un file .bin su questo computer",
     noreleases: "Ancora nessun firmware pubblicato per questo modello: scegli un file .bin.",
+    recommended: "consigliata",
+    testbuild: "versione di prova",
     s3: "Metti lo strumento in modo aggiornamento",
     dfu1: "Con questo firmware: Impostazioni → Aggiorna firmware, premuto due volte. Con un altro firmware: CONFIG → DFU o BOOTLOAD.",
     dfu2: "Oppure spegnilo, tieni il jog a SINISTRA e accendilo.",
@@ -255,17 +259,30 @@ async function loadManifest() {
   fillList();
 }
 
+let picked = false;                  // the user chose a firmware in the list
+
+// The recommended firmware: the newest release that is not a test build, in
+// the language of the page when there is one.
+function recommended(items) {
+  const stable = items.filter((m) => !m.prerelease);
+  const pool = stable.length ? stable : items;
+  return pool.find((m) => m.lang === lang && m.tag === pool[0].tag) || pool[0];
+}
+
 function fillList() {
   const sel = $("fw"), keep = sel.value;
   sel.innerHTML = "";
   const items = manifest.filter((m) => m.board === board());
+  const rec = items.length ? recommended(items) : null;
   for (const m of items) {
     const o = document.createElement("option");
     o.value = m.file;
-    o.textContent = `${m.tag}  ·  ${m.lang.toUpperCase()}` + (m.prerelease ? "  ·  test" : "");
+    o.textContent = `${m.tag}  ·  ${m.lang.toUpperCase()}` +
+      (m.tag === rec.tag ? `  ·  ${t("recommended")}` : m.prerelease ? `  ·  ${t("testbuild")}` : "");
     sel.appendChild(o);
   }
-  if (items.some((m) => m.file === keep)) sel.value = keep;
+  if (picked && items.some((m) => m.file === keep)) sel.value = keep;
+  else if (rec) sel.value = rec.file;
   const empty = items.length === 0;
   sel.disabled = empty;
   if (src() === "list") {
@@ -446,9 +463,10 @@ function updateButtons() {
 // ---- wiring -------------------------------------------------------------------
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
   lang = b.dataset.lang; localStorage.setItem("lang", lang); render();
-  if (src() === "file") pickFile();
+  if (src() === "file") pickFile(); else fillList();   // labels, and the language of the recommended one
 }));
 document.querySelectorAll("input[name=board]").forEach((r) => r.addEventListener("change", () => {
+  picked = false;
   if (src() === "file") pickFile(); else fillList();
 }));
 document.querySelectorAll("input[name=src]").forEach((r) => r.addEventListener("change", () => {
@@ -456,7 +474,7 @@ document.querySelectorAll("input[name=src]").forEach((r) => r.addEventListener("
   $("listrow").hidden = !list; $("filerow").hidden = list;
   if (list) fillList(); else pickFile();
 }));
-$("fw").addEventListener("change", pickFromList);
+$("fw").addEventListener("change", () => { picked = true; pickFromList(); });
 $("file").addEventListener("change", pickFile);
 $("connect").addEventListener("click", connect);
 $("flash").addEventListener("click", flash);
