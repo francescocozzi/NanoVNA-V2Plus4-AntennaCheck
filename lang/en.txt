@@ -109,6 +109,14 @@ T_VERSION_LABEL = Version:\s
 T_BUILD_TIME_LABEL = Build time:\s
 T_BOARD_LABEL = Board:\s
 T_TOUCH_TO_GO_BACK = Touch the screen or press the jog to go back.
+# About, bottom: a touch shows the QR codes [max 464 px]
+T_TOUCH_FOR_QR = Touch the screen or press the jog: user guide and support.
+# second page of About
+T_QR_TITLE = GUIDE AND SUPPORT
+# under the QR code of the wiki [max 220 px]
+T_QR_GUIDE = User guide (wiki)
+# under the QR code of Buy Me a Coffee [max 220 px]
+T_QR_COFFEE = Buy me a coffee
 T_MESSAGES_TITLE = MESSAGES
 T_FW_UPDATE_TITLE = FIRMWARE UPDATE
 T_DFU_LINE1 = Device Firmware Update (DFU) mode.

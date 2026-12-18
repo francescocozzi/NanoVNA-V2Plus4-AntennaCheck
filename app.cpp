@@ -28,6 +28,7 @@
 #include "gitversion.hpp"
 #include "app.hpp"
 #include "antenna.hpp"
+#include "qr_codes.hpp"
 #include "calwiz.hpp"
 #include "tune.hpp"
 #include "scan.hpp"
@@ -130,6 +131,47 @@ static void info_screen(const char *title) {
   ili9341_set_background(SCR_BG);
 }
 
+// One QR code, black on a white square with the 4-module quiet zone, at
+// (x, y) and at most box pixels wide; returns the side drawn.
+static int draw_qr(const qr_code_t *q, int x, int y, int box) {
+  int n = q->size, scale = box / (n + 8);
+  if (scale < 1) scale = 1;
+  int side = (n + 8) * scale;
+  ili9341_fill(x, y, side, side, RGB565(255, 255, 255));
+  for (int r = 0; r < n; r++)
+    for (int c = 0; c < n; c++) {
+      int i = r * n + c;
+      if (q->bits[i >> 3] & (0x80 >> (i & 7)))
+        ili9341_fill(x + (c + 4) * scale, y + (r + 4) * scale, scale, scale, RGB565(0, 0, 0));
+    }
+  return side;
+}
+
+// Second page of About: the user guide and the support page, as QR codes.
+static void show_qr_codes(void)
+{
+  info_screen(T_QR_TITLE);
+  const int gap = 8, top = SCR_BAR_H + gap;
+  const int cap = FONT_STR_HEIGHT + 4;                     // caption under each code
+  int box = (LCD_WIDTH - 3 * gap) / 2;
+  if (box > SCR_KEY_Y - top - cap) box = SCR_KEY_Y - top - cap;
+  const qr_code_t *codes[2] = { &qr_guide, &qr_coffee };
+  const char *caps[2] = { T_QR_GUIDE, T_QR_COFFEE };
+  int cap_y = 0;                                          // captions on one line
+  for (int k = 0; k < 2; k++) {
+    int n = codes[k]->size, side = (n + 8) * (box / (n + 8));
+    if (top + side + 4 > cap_y) cap_y = top + side + 4;
+  }
+  for (int k = 0; k < 2; k++) {
+    int cx = gap + k * (box + gap);                       // left of this half
+    int n = codes[k]->size, side = (n + 8) * (box / (n + 8));
+    draw_qr(codes[k], cx + (box - side) / 2, top, box);
+    scr_text(caps[k], cx + (box - scr_text_width(caps[k], 1)) / 2, cap_y, SCR_ACCENT, SCR_BG);
+  }
+  scr_text_wrap(T_TOUCH_TO_GO_BACK, 8, SCR_KEY_Y + 8, LCD_WIDTH - 16, SCR_DIM, SCR_BG);
+  wait_touch_or_click();
+}
+
 static void show_version(void)
 {
   uiDisableProcessing();
@@ -158,8 +200,9 @@ static void show_version(void)
     y = lines[i][0] ? scr_text_wrap(lines[i], x, y, LCD_WIDTH - 2 * x, SCR_TEXT, SCR_BG) : y + SCR_LINE_H / 2;
   chsnprintf(buf, sizeof(buf), "SN: %08x-%08x-%08x", deviceID[0], deviceID[1], deviceID[2]);
   scr_text_wrap(buf, x, y, LCD_WIDTH - 2 * x, SCR_TEXT, SCR_BG);
-  scr_text_wrap(T_TOUCH_TO_GO_BACK, x, SCR_KEY_Y + 8, LCD_WIDTH - 2 * x, SCR_DIM, SCR_BG);
+  scr_text_wrap(T_TOUCH_FOR_QR, x, SCR_KEY_Y + 8, LCD_WIDTH - 2 * x, SCR_DIM, SCR_BG);
   wait_touch_or_click();
+  show_qr_codes();
   uiEnableProcessing();
 }
 

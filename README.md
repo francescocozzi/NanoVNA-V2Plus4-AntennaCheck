@@ -119,7 +119,8 @@ programs such as NanoVNA-QT still work.
   reuses that calibration on every band. CAL RANGE means the band is outside
   the saved calibration.
 - **Settings**: touch calibration, screen upside down, IARU region (band
-  edges and presets of region 1, 2 or 3), messages, about, and Firmware update
+  edges and presets of region 1, 2 or 3), messages, about (with QR codes of the user guide and of the
+  support page), and Firmware update
   (press twice) to enter the bootloader for flashing.
 
 ## Status
@@ -236,6 +237,8 @@ interface with the VNA-R system layer, reserved RAM, display.
 
 ## License
 GPL v3 or later, like the original code (see `COPYING`).
+
+If this firmware is useful to you, you can [buy me a coffee](https://buymeacoffee.com/francoz).
 The original README of the upstream project is in `README.upstream.md`.
 
 Credits: edy555 (original NanoVNA), OwOComm / gabriel-tenma-white (NanoVNA V2),
