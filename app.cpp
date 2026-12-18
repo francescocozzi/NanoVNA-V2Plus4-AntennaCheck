@@ -354,9 +354,10 @@ static void list_draw(void) {
     if (list_top + r < cur_list->count) list_row(list_top + r);
     else scr_list_blank(r);
   }
+  // same order as the buttons under the screen: left, push, right
   scr_key(0, T_KEY_UP, false);
-  scr_key(1, T_KEY_DOWN, false);
-  scr_key(2, cur_list->open_key, true);
+  scr_key(1, cur_list->open_key, true);
+  scr_key(2, T_KEY_DOWN, false);
   scr_key(3, cur_list->back ? T_KEY_BACK : "", false);
 }
 
@@ -401,8 +402,8 @@ static void list_process(UIEvent evt) {
   if (!touch_position(&x, &y)) return;
   int key = scr_key_at(x, y);
   if (key == 0) list_select(list_sel - 1);
-  else if (key == 1) list_select(list_sel + 1);
-  else if (key == 2) cur_list->open(list_sel);
+  else if (key == 1) cur_list->open(list_sel);
+  else if (key == 2) list_select(list_sel + 1);
   else if (key == 3 && cur_list->back) app_open(PAGE_MENU);
   else if (key < 0) {
     int r = scr_list_row_at(x, y);

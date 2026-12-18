@@ -63,7 +63,7 @@ with frequency, SWR, Z and return loss on the left.</td>
 <td><img src="docs/images/chart-rx.png" width="400" alt="R + jX chart"></td>
 </tr>
 <tr>
-<td><b>Smith chart</b> with the 2:1 circle in green.</td>
+<td><b>Smith chart</b>: short on the left, open on the right, the 2:1 circle in green.</td>
 <td><b>R + jX chart</b>: R in yellow, X in blue; the scale adapts.</td>
 </tr>
 <tr>
@@ -77,8 +77,8 @@ with frequency, SWR, Z and return loss on the left.</td>
 </table>
 
 ## Using it
-The instrument starts on a **main menu** (UP / DOWN / OPEN / BACK, the jog,
-or a tap on a row). The classic NanoVNA screens (Smith chart with traces and
+The instrument starts on a **main menu**: the keys UP / OPEN / DOWN follow
+the order of the jog (left, push, right), and a tap on a row opens it. The classic NanoVNA screens (Smith chart with traces and
 markers, the original menus, time domain) are gone, to make room for the
 antenna tools. Saved calibrations and the USB protocol are unchanged, so PC
 programs such as NanoVNA-QT still work.
