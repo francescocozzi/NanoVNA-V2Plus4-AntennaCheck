@@ -513,17 +513,21 @@ static const list_t main_menu = {
 };
 
 // ---- settings --------------------------------------------------------------------
-enum { S_TOUCH, S_SCREEN, S_REGION, S_MESSAGES, S_ABOUT, S_DFU, S_COUNT };
+enum { S_TOUCH, S_SCREEN, S_THEME, S_REGION, S_MESSAGES, S_ABOUT, S_DFU, S_COUNT };
 static const char *const settings_labels[S_COUNT] = {
-  T_TOUCH_CALIBRATION, T_SCREEN, T_IARU_REGION, T_MESSAGES, T_ABOUT, T_FIRMWARE_UPDATE,
+  T_TOUCH_CALIBRATION, T_SCREEN, T_THEME, T_IARU_REGION, T_MESSAGES, T_ABOUT, T_FIRMWARE_UPDATE,
 };
 static const char *const region_names[3] = { T_REGION_1, T_REGION_2, T_REGION_3 };
+static const char *const theme_names[THEME_COUNT] = { T_THEME_DARK, T_THEME_DAY, T_THEME_NIGHT };
 static bool dfu_armed;
 
 static void settings_value(int i, char *buf, int len) {
   switch (i) {
   case S_SCREEN:
     chsnprintf(buf, len, "%s", (config.ui_options & UI_OPTIONS_FLIP) ? T_UPSIDE_DOWN : T_NORMAL);
+    break;
+  case S_THEME:
+    chsnprintf(buf, len, "%s", theme_names[scr_theme()]);
     break;
   case S_REGION:
     chsnprintf(buf, len, "%s", region_names[band_region() - 1]);
@@ -549,6 +553,10 @@ static void settings_open(int i) {
     ili9341_set_flip(config.ui_options & UI_OPTIONS_FLIP, config.ui_options & UI_OPTIONS_FLIP);
     UIActions::config_save();
     break;
+  case S_THEME:
+    // stored with the other settings when back at the main menu
+    scr_set_theme((scr_theme() + 1) % THEME_COUNT);
+    break;                        // the whole page, in the new colours
   case S_REGION:
     // stored with the other settings when back at the main menu
     band_set_region(band_region() % 3 + 1);
@@ -598,15 +606,18 @@ void app_open(int p)
 // Packed into config fields the classic UI used to have (see common.hpp) and
 // written to flash only when back at the main menu, and only if changed, to
 // spare the flash.
-// app_spare[0] holds the IARU region, tagged: older builds left it unused
-// (or holding an old menu colour), and then region 1 applies.
+// app_spare[0] holds the IARU region (bits 0-3) and the theme (bits 4-7),
+// tagged: older builds left it unused (or holding an old menu colour), and
+// then region 1 and the dark theme apply. Builds before the themes wrote
+// the region alone, which reads as the dark theme.
 #define REGION_TAG 0x5200
 static void settings_load(void)
 {
   // the region first: the band index below is into its band list
   uint16_t r = config.app_spare[0];
   bool tagged = (r & 0xff00) == REGION_TAG;
-  band_set_region(tagged ? r & 0xff : 1);
+  band_set_region(tagged ? r & 0x0f : 1);
+  scr_set_theme(tagged ? (r >> 4) & 0x0f : THEME_DARK);
   const uint16_t *s = config.app_settings;
   if (s[0] != APP_SETTINGS_MAGIC) return;      // never saved: defaults
   int band = s[1] & 0xff;
@@ -629,7 +640,7 @@ static void settings_store(void)
     (uint16_t)(cable_coax() | scan_group() << 8),
     (uint16_t)cable_custom_vf(),
   };
-  uint16_t reg = (uint16_t)(REGION_TAG | band_region());
+  uint16_t reg = (uint16_t)(REGION_TAG | scr_theme() << 4 | band_region());
   uint16_t len = (uint16_t)coax_length_cm();
   uint16_t step = (uint16_t)tune_step();
   uint32_t freq = (uint32_t)(tune_frequency() / 100);

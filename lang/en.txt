@@ -77,6 +77,14 @@ T_SCREEN = Screen
 # Settings entry (large) [max 150 px]
 T_IARU_REGION = IARU region
 # Settings entry (large) [max 150 px]
+T_THEME = Theme
+# Settings, right of Theme [max 200 px]
+T_THEME_DARK = Dark
+# Settings, right of Theme [max 200 px]
+T_THEME_DAY = Day (white)
+# Settings, right of Theme [max 200 px]
+T_THEME_NIGHT = Night (red)
+# Settings entry (large) [max 150 px]
 T_MESSAGES = Messages
 # Settings entry (large) [max 150 px]
 T_ABOUT = About
@@ -177,19 +185,21 @@ T_CONNECT_LOAD = Connect the 50 ohm LOAD to PORT 1.
 T_CONNECT_THRU = Connect PORT 1 to PORT 2 with a cable.
 # calibration range
 T_CURRENT_SWEEP = CURRENT SWEEP
-# calibration range
-T_ALL_HAM_BANDS = ALL HAM BANDS
+# calibration range: every band preset of the region
+T_ALL_BANDS = ALL BANDS
+# calibration range: from 50 kHz to the top of the instrument
+T_INSTRUMENT_RANGE = FULL RANGE
 T_RANGE_TO_CALIBRATE = RANGE TO CALIBRATE
-# large: range name, points
-T_RANGE_POINTS_FMT = %s, %d points
+# range name, points, MHz between two points
+T_RANGE_POINTS_FMT = %s, %d points, one every %s MHz
 # intro: eight lines
 T_CW_INTRO1 = You will measure OPEN, SHORT and LOAD on PORT 1, then THRU
 T_CW_INTRO2 = between PORT 1 and PORT 2. THRU is optional: antennas only
 T_CW_INTRO3 = need PORT 1.
 T_CW_INTRO4 = Starting clears the calibration in use. CANCEL during the
 T_CW_INTRO5 = steps reloads the one saved in slot 0.
-T_CW_INTRO6 = RANGE: HF + 6 m or ALL HAM BANDS let Antenna Check reuse one
-T_CW_INTRO7 = calibration on every band.
+T_CW_INTRO6 = RANGE: a wide range serves more bands with one calibration,
+T_CW_INTRO7 = a narrow one is more accurate (fewer MHz between points).
 # soft key
 T_KEY_RANGE = RANGE
 # soft key

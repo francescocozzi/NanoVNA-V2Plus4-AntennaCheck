@@ -94,7 +94,7 @@ static void draw_cell(int r, int c, bool pressed) {
   if (!t[0]) return;
   uint16_t bg = pressed ? SCR_ACCENT : SCR_KEY;
   uint16_t fg = pressed ? SCR_BG : (t[1] ? SCR_ACCENT : SCR_TEXT);
-  ili9341_fill(x + 1, y + 1, w, CELL_H - 3, bg);
+  scr_keybox(x + 1, y + 1, w, CELL_H - 3, bg);
   int scale = t[1] ? 1 : 2;
   int tw = scr_text_width(t, scale);
   int ty = y + (CELL_H - 2 - scale * FONT_GET_HEIGHT) / 2;

@@ -8,6 +8,52 @@
  * (at your option) any later version. See COPYING.
  */
 #include "screen.hpp"
+
+// ---- themes --------------------------------------------------------------
+// The day theme is not the dark one inverted: yellow cannot be read on
+// white, so values and the main key are dark blue, and green and orange are
+// darker. The night theme keeps everything red, the status colours apart by
+// brightness.
+static const scr_theme_t scr_themes[THEME_COUNT] = {
+  { // dark
+    RGB565(  0,   0,   0), RGB565( 28,  28,  28), RGB565( 45,  45,  45), RGB565(235, 235, 235),
+    RGB565(150, 150, 150), RGB565(255, 200,   0), RGB565( 60, 220, 120), RGB565(255, 140,   0),
+    RGB565(255,  60,  60), RGB565( 70,  70,  70),
+    RGB565( 28,  28,  28), RGB565( 45,  45,  45),
+    RGB565( 24,  20,   0), RGB565( 60, 170, 110), RGB565(255, 220,   0), RGB565( 80, 200, 255),
+    RGB565(110, 110, 110) },
+  { // day: picked on the Plus4 panel, whose mid and near-white tones change
+    // a lot with the viewing angle: only white, very dark tones and pure
+    // colours keep their look. So the top bar, the keys and the band in the
+    // charts stay white, and keys get an outline instead.
+    RGB565(255, 255, 255), RGB565(255, 255, 255), RGB565(255, 255, 255), RGB565(  0,   0,   0),
+    RGB565( 30,  30,  30), RGB565( 10,  10,  60), RGB565(  0,  30,   0), RGB565(100,   0,   0),
+    RGB565(255,   0,   0), RGB565(190, 190, 190),
+    RGB565( 30,  30,  30), RGB565(190, 190, 190),
+    RGB565(255, 255, 255), RGB565(  0,  30,   0), RGB565( 10,  10,  60), RGB565(100,   0,   0),
+    RGB565( 30,  30,  30) },
+  { // night: pure reds only (green and blue at zero), since on the Plus4
+    // panel any green or blue in a mid tone turns the red pink; black keys
+    // and bar with an outline, as in the day theme
+    RGB565(  0,   0,   0), RGB565(  0,   0,   0), RGB565(  0,   0,   0), RGB565(210,   0,   0),
+    RGB565(160,   0,   0), RGB565(255,   0,   0), RGB565(255,   0,   0), RGB565(255,   0,   0),
+    RGB565(255,   0,   0), RGB565( 70,   0,   0),
+    RGB565(100,   0,   0), RGB565( 50,   0,   0),
+    RGB565(  0,   0,   0), RGB565(150,   0,   0), RGB565(255,   0,   0), RGB565(140,   0,   0),
+    RGB565(160,   0,   0) },
+};
+const scr_theme_t *scr_th = &scr_themes[THEME_DARK];
+void scr_set_theme(int t) { scr_th = &scr_themes[(unsigned)t < THEME_COUNT ? t : THEME_DARK]; }
+int  scr_theme(void) { return (int)(scr_th - scr_themes); }
+
+void scr_keybox(int x, int y, int w, int h, uint16_t bg) {
+  ili9341_fill(x, y, w, h, bg);
+  if (bg != SCR_BG) return;
+  ili9341_fill(x, y, w, 1, SCR_EDGE);
+  ili9341_fill(x, y + h - 1, w, 1, SCR_EDGE);
+  ili9341_fill(x, y, 1, h, SCR_EDGE);
+  ili9341_fill(x + w - 1, y, 1, h, SCR_EDGE);
+}
 #include "lang.hpp"
 #include "calwiz.hpp"
 #include "Font.h"
@@ -99,7 +145,7 @@ void scr_key(int i, const char *label, bool primary) {
   }
   uint16_t bg = primary ? SCR_ACCENT : SCR_KEY;
   uint16_t fg = primary ? SCR_BG : SCR_ACCENT;
-  ili9341_fill(x + 2, SCR_KEY_Y, SCR_KEY_W - 4, SCR_KEY_H - 2, bg);
+  scr_keybox(x + 2, SCR_KEY_Y, SCR_KEY_W - 4, SCR_KEY_H - 2, bg);
   scr_text(label, x + (SCR_KEY_W - scr_text_width(label, 1)) / 2,
            SCR_KEY_Y + (SCR_KEY_H - FONT_GET_HEIGHT) / 2, fg, bg);
 }
@@ -111,6 +157,7 @@ int scr_key_at(int x, int y) {
 
 void scr_bar(const char *title) {
   ili9341_fill(0, 0, LCD_WIDTH, SCR_BAR_H, SCR_BAR);
+  if (SCR_BAR == SCR_BG) ili9341_fill(0, SCR_BAR_H - 1, LCD_WIDTH, 1, SCR_EDGE);
   scr_text(title, 8, SCR_BAR_TY, SCR_ACCENT, SCR_BAR);
 }
 
@@ -118,7 +165,7 @@ void scr_list_row(int row, int num, const char *label, const char *value, bool s
   int y = SCR_LIST_Y + row * SCR_ROW_H;
   uint16_t bg = selected ? SCR_BAR : SCR_BG;
   ili9341_fill(0, y, LCD_WIDTH, SCR_ROW_H - 1, bg);
-  ili9341_fill(0, y + SCR_ROW_H - 1, LCD_WIDTH, 1, SCR_BAR);
+  ili9341_fill(0, y + SCR_ROW_H - 1, LCD_WIDTH, 1, SCR_EDGE);
   if (selected) ili9341_fill(0, y, 5, SCR_ROW_H - 1, SCR_ACCENT);
   char n[4];
   n[0] = '0' + (num / 10) % 10; n[1] = '0' + num % 10; n[2] = 0;
@@ -186,7 +233,7 @@ void scr_rating(int x, int y, float st) {
   const int rw = scr_text_width("<1.5", 1);
   ili9341_fill(x, y, tx + w + gap + rw, SCR_RATE_SQ, SCR_BG);
   for (int i = 0; i < 5; i++)
-    ili9341_fill(x + i * step, y, SCR_RATE_SQ, SCR_RATE_SQ, i < squares ? c : SCR_KEY);
+    ili9341_fill(x + i * step, y, SCR_RATE_SQ, SCR_RATE_SQ, i < squares ? c : SCR_OFF);
   int ty = y + (SCR_RATE_SQ - FONT_GET_HEIGHT) / 2;
   scr_text(rating[squares], x + tx, ty, c, SCR_BG);
   scr_text(range[squares], x + tx + scr_text_width(rating[squares], 1) + gap, ty, SCR_DIM, SCR_BG);

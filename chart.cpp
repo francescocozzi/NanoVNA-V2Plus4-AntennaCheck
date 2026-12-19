@@ -73,11 +73,11 @@ static const char *const ch_names[CH_COUNT]  = { "SWR", "Smith", "R + jX" };
 #define SM_CY     (AREA_H / 2)
 #define SWR_MAX   5.0f
 
-#define C_SHADE   RGB565( 24,  20,   0)
-#define C_LINE21  RGB565( 60, 170, 110)
-#define C_TRACE   RGB565(255, 220,   0)
-#define C_TRACE2  RGB565( 80, 200, 255)
-#define C_AXIS    RGB565(110, 110, 110)
+#define C_SHADE   SCR_SHADE
+#define C_LINE21  SCR_LINE21
+#define C_TRACE   SCR_TRACE
+#define C_TRACE2  SCR_TRACE2
+#define C_AXIS    SCR_AXIS
 
 // ---- state ---------------------------------------------------------------
 static int8_t  ch_type;

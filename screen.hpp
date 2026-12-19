@@ -11,16 +11,39 @@
 #include "plot.hpp"
 
 // ---- colours -------------------------------------------------------------
-#define SCR_BG        RGB565(  0,   0,   0)
-#define SCR_BAR       RGB565( 28,  28,  28)
-#define SCR_KEY       RGB565( 45,  45,  45)
-#define SCR_TEXT      RGB565(235, 235, 235)
-#define SCR_DIM       RGB565(150, 150, 150)
-#define SCR_ACCENT    RGB565(255, 200,   0)
-#define SCR_GOOD      RGB565( 60, 220, 120)
-#define SCR_WARN      RGB565(255, 140,   0)
-#define SCR_BAD       RGB565(255,  60,  60)
-#define SCR_GRID      RGB565( 70,  70,  70)
+// Three themes, chosen in Settings: dark (the default), day (white, for the
+// sun) and night (red, keeps the eyes used to the dark). Every page draws
+// with these roles, never with a fixed colour; the QR codes stay black on
+// white in every theme so that phones read them.
+enum { THEME_DARK, THEME_DAY, THEME_NIGHT, THEME_COUNT };
+typedef struct {
+  uint16_t bg, bar, key, text, dim, accent, good, warn, bad, grid;
+  uint16_t edge, off;                            // separators and outlines; unlit squares
+  uint16_t shade, line21, trace1_c, trace2_c, axis;   // charts
+} scr_theme_t;
+extern const scr_theme_t *scr_th;
+void scr_set_theme(int t);
+// A key's background; with an outline when it is the page colour (day theme).
+void scr_keybox(int x, int y, int w, int h, uint16_t bg);
+int  scr_theme(void);
+
+#define SCR_BG        (scr_th->bg)
+#define SCR_BAR       (scr_th->bar)       // top bar
+#define SCR_KEY       (scr_th->key)       // soft keys
+#define SCR_TEXT      (scr_th->text)
+#define SCR_DIM       (scr_th->dim)       // labels, hints
+#define SCR_ACCENT    (scr_th->accent)    // values, main key (text on it: SCR_BG)
+#define SCR_GOOD      (scr_th->good)
+#define SCR_WARN      (scr_th->warn)
+#define SCR_BAD       (scr_th->bad)
+#define SCR_GRID      (scr_th->grid)
+#define SCR_EDGE      (scr_th->edge)      // row separators; outline of keys as light as the page
+#define SCR_OFF       (scr_th->off)       // unlit rating squares, empty part of meters
+#define SCR_SHADE     (scr_th->shade)     // band inside a chart
+#define SCR_LINE21    (scr_th->line21)    // SWR 2:1 line and circle
+#define SCR_TRACE     (scr_th->trace1_c)
+#define SCR_TRACE2    (scr_th->trace2_c)    // second trace (X of R + jX)
+#define SCR_AXIS      (scr_th->axis)
 
 // ---- layout ------------------------------------------------------------------
 // Two screens: 480x320 with the 7x11 font (Plus4, 4"), 320x240 with the

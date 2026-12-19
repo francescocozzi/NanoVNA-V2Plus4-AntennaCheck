@@ -162,7 +162,7 @@ static void fmt_len(char *buf, int len, float m) {
 static void row(int i, const char *label, const char *value, uint16_t fg) {
   int y = ROW_Y0 + i * ROW_H;
   ili9341_fill(0, y, LCD_WIDTH, ROW_H - 1, SCR_BG);
-  ili9341_fill(X0, y + ROW_H - 1, LCD_WIDTH - 2 * X0, 1, SCR_BAR);
+  ili9341_fill(X0, y + ROW_H - 1, LCD_WIDTH - 2 * X0, 1, SCR_EDGE);
   scr_text(label, X0, y + ROW_TY, SCR_DIM, SCR_BG);
   scr_text(value, VAL_X, y + ROW_TY, fg, SCR_BG);
 }
@@ -266,7 +266,7 @@ static void tbl_draw_cell(int i) {
   int col = i / TBL_ROWS, r = i % TBL_ROWS;
   int x = col * TBL_W, y = SCR_BAR_H + 4 + r * TBL_H;
   ili9341_fill(x, y, TBL_W, TBL_H - 1, SCR_BG);
-  ili9341_fill(x + X0, y + TBL_H - 1, TBL_W - 2 * X0, 1, SCR_BAR);
+  ili9341_fill(x + X0, y + TBL_H - 1, TBL_W - 2 * X0, 1, SCR_EDGE);
   scr_text_scaled(ham_bands[i].name, x + X0, y + (TBL_H - 2 * FONT_GET_HEIGHT) / 2, 2, SCR_TEXT, SCR_BG);
   int ty = y + TBL_TY;
   if (i == tbl_i && tbl_state[i] == 0) {

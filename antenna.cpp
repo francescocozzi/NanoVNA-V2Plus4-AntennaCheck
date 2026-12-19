@@ -116,9 +116,9 @@ int band_group_count(int g) {
 int band_region(void) { return region; }
 
 // ---- colours (chart only; the rest is in screen.hpp) --------------------
-#define AC_SHADE     RGB565( 24,  20,   0)
-#define AC_LINE21    RGB565( 60, 170, 110)
-#define AC_TRACE     RGB565(255, 220,   0)
+#define AC_SHADE     SCR_SHADE
+#define AC_LINE21    SCR_LINE21
+#define AC_TRACE     SCR_TRACE
 
 // ---- layout --------------------------------------------------------------
 #if !SCR_SMALL

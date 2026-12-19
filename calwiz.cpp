@@ -8,7 +8,9 @@
  * (at your option) any later version. See COPYING.
  *
  * Three pages, 480x320 landscape:
- *   intro:  range to calibrate (current sweep, HF + 6 m, all ham bands);
+ *   intro:  range to calibrate: the current sweep, a group of band presets
+ *           (from the list of the IARU region in use), all presets, or the
+ *           whole range of the instrument;
  *   steps:  OPEN, SHORT, LOAD on port 1, then THRU (optional), one page
  *           each, with a drawing of the ports and the standard to connect;
  *   done:   correction on, save to a slot.
@@ -25,6 +27,7 @@
 #include "calwiz.hpp"
 #include "screen.hpp"
 #include "lang.hpp"
+#include "antenna.hpp"
 #include <mculib/printf.hpp>
 
 using UIHW::UIEvent;
@@ -41,13 +44,67 @@ static const char *const cw_help[CW_STEPS] = {
   T_CONNECT_THRU,
 };
 
-typedef struct { uint32_t start, stop; const char *name; } cw_range_t;
-static const cw_range_t cw_ranges[] = {
-  {       0,         0, T_CURRENT_SWEEP },
-  { 1800000,  54000000, "HF + 6 m" },
-  { 1800000, 450000000, T_ALL_HAM_BANDS },
-};
-#define CW_RANGES (int)(sizeof(cw_ranges) / sizeof(cw_ranges[0]))
+// The ranges are built from the band presets when the wizard opens, so they
+// follow the IARU region. Each one covers what the pages sweep on those
+// bands: Antenna Check and the charts add half the band width on each side.
+#if BOARD_REVISION >= 4
+#define CW_FREQ_MAX 4400000000LL     // V2 Plus4
+#else
+#define CW_FREQ_MAX 3000000000LL     // S-A-A-2 V2_2
+#endif
+#define CW_FREQ_MIN 50000LL
+enum { CW_R_SWEEP, CW_R_HF6, CW_R_VUHF, CW_R_OTHER, CW_R_LORA, CW_R_ALL, CW_R_FULL, CW_RANGES };
+typedef struct { int64_t start, stop; const char *name; } cw_range_t;
+static cw_range_t cw_ranges[CW_RANGES];
+
+static void range_add(cw_range_t *r, const ham_band_t *b) {
+  int64_t w = (int64_t)b->stop - b->start;
+  int64_t lo = (int64_t)b->start - w / 2, hi = (int64_t)b->stop + w / 2;
+  if (r->stop == 0 || lo < r->start) r->start = lo;
+  if (hi > r->stop) r->stop = hi;
+}
+
+// Round outwards (100 kHz below, 1 MHz above) and keep inside the instrument.
+static void range_round(cw_range_t *r) {
+  r->start = r->start / 100000 * 100000;
+  r->stop = (r->stop + 999999) / 1000000 * 1000000;
+  if (r->start < CW_FREQ_MIN) r->start = CW_FREQ_MIN;
+  if (r->stop > CW_FREQ_MAX) r->stop = CW_FREQ_MAX;
+}
+
+static void build_ranges(void) {
+  memset(cw_ranges, 0, sizeof(cw_ranges));
+  cw_ranges[CW_R_SWEEP].name = T_CURRENT_SWEEP;
+  cw_ranges[CW_R_HF6].name   = "HF + 6 m";
+  cw_ranges[CW_R_VUHF].name  = "VHF/UHF";
+  cw_ranges[CW_R_OTHER].name = T_GROUP_OTHER;
+  cw_ranges[CW_R_LORA].name  = "LoRa/ADS-B";
+  cw_ranges[CW_R_ALL].name   = T_ALL_BANDS;
+  cw_ranges[CW_R_FULL].name  = T_INSTRUMENT_RANGE;
+  for (int i = 0; i < ham_bands_count; i++) {
+    const ham_band_t *b = &ham_bands[i];
+    static const uint8_t to_range[BG_COUNT] = { CW_R_HF6, CW_R_VUHF, CW_R_OTHER, CW_R_LORA };
+    range_add(&cw_ranges[to_range[b->group]], b);
+    range_add(&cw_ranges[CW_R_ALL], b);
+    if (b->group == BG_VUHF && b->start < 60000000)   // 6 m goes with HF
+      range_add(&cw_ranges[CW_R_HF6], b);
+  }
+  for (int i = CW_R_HF6; i <= CW_R_ALL; i++) range_round(&cw_ranges[i]);
+  cw_ranges[CW_R_FULL].start = CW_FREQ_MIN;
+  cw_ranges[CW_R_FULL].stop = CW_FREQ_MAX;
+}
+
+// The range that covers the band shown in Antenna Check.
+static int range_of_band(int band) {
+  if (band < 0 || band >= ham_bands_count) return CW_R_ALL;
+  const ham_band_t *b = &ham_bands[band];
+  switch (b->group) {
+  case BG_HF:    return CW_R_HF6;
+  case BG_VUHF:  return b->start < 60000000 ? CW_R_HF6 : CW_R_VUHF;
+  case BG_OTHER: return CW_R_OTHER;
+  default:       return CW_R_LORA;
+  }
+}
 
 static uint8_t cw_state;
 static uint8_t cw_step;
@@ -125,7 +182,7 @@ static void draw_strip(void) {
     uint16_t bg = SCR_KEY, fg = SCR_DIM;
     if (cw_done_mask & (1 << i))                   { bg = SCR_GOOD;   fg = SCR_BG; }
     if (cw_state == CW_STEP && cw_step == i)       { bg = SCR_ACCENT; fg = SCR_BG; }
-    ili9341_fill(x, STRIP_Y, STRIP_W - 4, STRIP_H, bg);
+    scr_keybox(x, STRIP_Y, STRIP_W - 4, STRIP_H, bg);
     const char *s = cw_names[i];
     scr_text(s, x + (STRIP_W - 4 - scr_text_width(s, 1)) / 2, STRIP_Y + (STRIP_H - FONT_GET_HEIGHT) / 2, fg, bg);
   }
@@ -189,7 +246,7 @@ static void draw_ports(int step) {
 
 // ---- pages ---------------------------------------------------------------
 static void draw_intro(void) {
-  char buf[40];
+  char buf[64];
   draw_bar(NULL);
   clear_body();
 #if !SCR_SMALL
@@ -200,7 +257,12 @@ static void draw_intro(void) {
   scr_text(T_RANGE_TO_CALIBRATE, X0, y0, SCR_DIM, SCR_BG);
   range_text(buf, sizeof(buf));
   scr_text_scaled(buf, X0, y1, 2, SCR_TEXT, SCR_BG);
-  chsnprintf(buf, sizeof(buf), T_RANGE_POINTS_FMT, cw_ranges[cw_range].name, ui_sweep_points());
+  {
+    int n = ui_sweep_points();
+    char st[12];
+    fmt_mhz(st, sizeof(st), n > 1 ? (ui_get_sweep(ST_STOP) - ui_get_sweep(ST_START)) / (n - 1) : 0);
+    chsnprintf(buf, sizeof(buf), T_RANGE_POINTS_FMT, cw_ranges[cw_range].name, n, st);
+  }
   scr_text(buf, X0, y2, SCR_ACCENT, SCR_BG);
   static const char *const lines[] = {
     T_CW_INTRO1,
@@ -280,7 +342,7 @@ static void draw_done(void) {
 
 // ---- actions -------------------------------------------------------------
 static void apply_range(void) {
-  if (cw_range == 0) ui_set_sweep_range(cw_orig_start, cw_orig_stop);
+  if (cw_range == CW_R_SWEEP) ui_set_sweep_range(cw_orig_start, cw_orig_stop);
   else ui_set_sweep_range(cw_ranges[cw_range].start, cw_ranges[cw_range].stop);
 }
 
@@ -318,8 +380,10 @@ void calwiz_enter(bool to_antenna) {
   cw_saved = -1;
   cw_orig_start = ui_get_sweep(ST_START);
   cw_orig_stop = ui_get_sweep(ST_STOP);
-  // from Antenna Check one calibration for all bands is what is needed
-  cw_range = to_antenna ? 2 : 0;
+  // from Antenna Check: the group of the band in use, so that one
+  // calibration serves the bands next to it
+  build_ranges();
+  cw_range = to_antenna ? range_of_band(antenna_band()) : CW_R_SWEEP;
   apply_range();
   // the pages only redraw the body and the keys: clear the gaps once
   ili9341_fill(0, 0, LCD_WIDTH, LCD_HEIGHT, SCR_BG);
@@ -353,7 +417,7 @@ void calwiz_process(UIEvent evt) {
   switch (cw_state) {
   case CW_INTRO:
     if (key == 0) {
-      cw_range = 0;
+      cw_range = CW_R_SWEEP;
       apply_range();
       finish();
     } else if (key == 1) {

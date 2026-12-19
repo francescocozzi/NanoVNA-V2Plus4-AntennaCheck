@@ -123,7 +123,7 @@ static void draw_meter(float s) {
   ili9341_fill(METER_X - 2, METER_Y - 4, METER_W + 4, 4, SCR_BG);
   ili9341_fill(METER_X - 2, METER_Y + METER_H, METER_W + 4, 4, SCR_BG);
   ili9341_fill(METER_X, METER_Y, xs - METER_X + 1, METER_H, swr_color(s));
-  ili9341_fill(xs + 1, METER_Y, METER_X + METER_W - xs - 1, METER_H, SCR_KEY);
+  ili9341_fill(xs + 1, METER_Y, METER_X + METER_W - xs - 1, METER_H, SCR_OFF);
   // best seen: a white mark across the bar
   if (tn_best < 50.f) {
     int xb = meter_x(tn_best);

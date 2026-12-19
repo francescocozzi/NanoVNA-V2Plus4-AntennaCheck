@@ -85,7 +85,7 @@ static void draw_row(int r) {
   int y = ROW_Y0 + r * ROW_H;
   uint16_t bg = sel ? SCR_BAR : SCR_BG;
   ili9341_fill(0, y, LCD_WIDTH, ROW_H - 1, bg);
-  ili9341_fill(0, y + ROW_H - 1, LCD_WIDTH, 1, SCR_BAR);
+  ili9341_fill(0, y + ROW_H - 1, LCD_WIDTH, 1, SCR_EDGE);
   if (sel) ili9341_fill(0, y, 5, ROW_H - 1, SCR_ACCENT);
   // long names (LoRa868, GMRS/FRS) at the normal size
   const char *name = band_of_row(r)->name;
@@ -104,7 +104,7 @@ static void draw_row(int r) {
   int squares = s <= 1.2f ? 5 : s <= 1.5f ? 4 : s <= 2.0f ? 3 : s <= 3.0f ? 2 : 1;
   const int sq = SCR_RATE_SQ, sy = y + (ROW_H - sq) / 2;
   for (int i = 0; i < 5; i++)
-    ili9341_fill(RATE_X + i * (sq + sq / 3), sy, sq, sq, i < squares ? c : SCR_KEY);
+    ili9341_fill(RATE_X + i * (sq + sq / 3), sy, sq, sq, i < squares ? c : SCR_OFF);
   fmt_swr(a, sizeof(a), s);
   fmt_mhz(f, sizeof(f), (int64_t)res->freq_khz * 1000);
   const char *edge = (res->flags & F_EDGE_LOW) ? " " S_LARROW " " T_EDGE :
